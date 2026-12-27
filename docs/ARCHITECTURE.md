@@ -56,4 +56,5 @@ Framework 0.1.0 is installed and locked from Packagist at source and dist refere
 proves the audited composition contract; it remains separate from the public-package consumer. The committed Skeleton
 candidate archive at `79c7a9a018d867884c57ab529afcffe8773cf7ba` passed the clean consumer locally with Framework from
 Packagist. GitHub Actions run `52171661184` passed 16/16 jobs on that SHA, including PHP 8.1–8.5 on Ubuntu and Windows,
-Apache, Nginx/PHP-FPM, and the exact P2 contract consumer.
+Apache, Nginx/PHP-FPM, and the exact P2 contract consumer. After fast-forward integration, run `52172853598` passed
+16/16 jobs on `main` at `2e43692`.
