@@ -6,7 +6,6 @@ namespace App\Bootstrap;
 
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use Closure;
-use GouveaTech\Core\Application\Application;
 use GouveaTech\Core\Config\ConfigRepository;
 use GouveaTech\Core\Container\Container;
 use GouveaTech\Core\Environment\Environment;
@@ -16,7 +15,6 @@ use GouveaTech\Http\Exception\HttpException;
 use GouveaTech\Http\Factory\ResponseFactory;
 use GouveaTech\Http\Factory\SapiRequestFactory;
 use GouveaTech\Http\Middleware\ErrorHandlingMiddleware;
-use GouveaTech\Http\Provider\HttpServiceProvider;
 use GouveaTech\Http\Routing\Router;
 use GouveaTech\Logging\Core\LoggingServiceProvider;
 use GouveaTech\Logging\LogManager;
@@ -32,14 +30,13 @@ use Throwable;
 /**
  * Composes the published GouveaTech libraries into one web application.
  *
- * This is the only class that knows how the libraries fit together: the single place to change when
- * gouveatech/framework offers that composition. It has no kernel of its own; Core and HTTP provide them.
+ * Settings, logging, views, error answers and security headers are decided here; Composition joins Core and HTTP.
+ * There is no kernel of its own.
  */
 final class WebApplication implements RequestHandlerInterface
 {
     private function __construct(
-        private readonly Application $application,
-        private readonly HttpServiceProvider $http,
+        private readonly Composition $composition,
         private readonly ErrorHandlingMiddleware $errors,
         private readonly SecurityHeadersMiddleware $headers,
     ) {
@@ -58,35 +55,37 @@ final class WebApplication implements RequestHandlerInterface
         // The HTTP provider keeps its own error handler outermost. This one runs inside the header middleware,
         // so error responses carry the security headers too.
         $errors = new ErrorHandlingMiddleware(new ResponseFactory($factory, $factory), $debug, $reporter);
-        $http = new HttpServiceProvider(
-            configureRoutes: self::routes($root),
+
+        // Core does not register the configuration; without this, autowiring would inject an empty one.
+        $container = new Container();
+        $container->instance(ConfigRepository::class, $configuration);
+        $composition = Composition::create(
+            configuration: $configuration,
+            container: $container,
+            environment: $environment,
+            providers: [
+                new LoggingServiceProvider($logs),
+                new MvcServiceProvider(new MvcConfiguration(
+                    [$root . '/resources/views'],
+                    defaultLayout: 'layouts.app',
+                    notFoundView: 'errors.404',
+                )),
+                ...self::providers($root),
+            ],
+            routes: self::routes($root),
             middleware: [$headers, $errors],
             debug: $debug,
             reporter: $reporter,
-            psr17Factory: $factory,
+            factory: $factory,
         );
+        $composition->boot();
 
-        $application = new Application($configuration, environment: $environment);
-        // Core does not register the configuration; without this, autowiring would inject an empty one.
-        $application->container()->instance(ConfigRepository::class, $configuration);
-        $application->registerProvider(new LoggingServiceProvider($logs));
-        $application->registerProvider($http);
-        $application->registerProvider(new MvcServiceProvider(new MvcConfiguration(
-            [$root . '/resources/views'],
-            defaultLayout: 'layouts.app',
-            notFoundView: 'errors.404',
-        )));
-        foreach (self::providers($root) as $provider) {
-            $application->registerProvider($provider);
-        }
-        $application->boot();
-
-        return new self($application, $http, $errors, $headers);
+        return new self($composition, $errors, $headers);
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return $this->http->kernel()->handle($request);
+        return $this->composition->httpKernel()->handle($request);
     }
 
     /** Answers the current web server request. */
@@ -110,22 +109,22 @@ final class WebApplication implements RequestHandlerInterface
 
             return;
         }
-        $this->http->kernel()->handleAndEmit($request, $emitter);
+        $this->composition->httpKernel()->handleAndEmit($request, $emitter);
     }
 
     public function configuration(): ConfigRepository
     {
-        return $this->application->configuration();
+        return $this->composition->core()->configuration();
     }
 
     public function container(): Container
     {
-        return $this->application->container();
+        return $this->composition->core()->container();
     }
 
     public function shutdown(): void
     {
-        $this->application->shutdown();
+        $this->composition->shutdown();
     }
 
     /** @return Closure(Throwable): void */

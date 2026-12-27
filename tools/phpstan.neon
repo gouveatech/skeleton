@@ -5,5 +5,8 @@ parameters:
         max: 80599
     paths:
         - .
+    excludePaths:
+        # Analyzed by framework-check.php, where gouveatech/framework is installed.
+        - framework
     tmpDir: ../.phpstan-cache
     reportUnmatchedIgnoredErrors: true

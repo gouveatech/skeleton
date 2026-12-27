@@ -5,7 +5,7 @@ configuration, routes, views, logging, security headers and tests, already worki
 
 > **Status: P1 candidate.** The code works and is tested, but its independent audit (P2) has not happened yet.
 > There is no tagged release and **the package is not on Packagist**. `gouveatech/framework` is also in P1 and has
-> no version to install, so this skeleton uses the published libraries directly. See [Limitations](#limitations).
+> no version to install, so this skeleton joins the published libraries itself. See [Limitations](#limitations).
 
 ## Requirements
 
@@ -200,8 +200,8 @@ server {
 ## Limitations
 
 - P1: contracts may change until the P2 audit and the first release.
-- It does not use `gouveatech/framework` yet, because that package has no code to install. The change is confined to
-  `composer.json` and `app/Bootstrap/WebApplication.php`.
+- It does not use `gouveatech/framework` yet, because that package has no version to install. The change is confined to
+  `composer.json` and to `WebApplication` and `Composition`, in `app/Bootstrap/`.
 - The application must be at the root of its host. Addresses such as `example.com/my-app/` are not supported.
 - `composer.lock` is resolved for PHP 8.1 so that it installs on every supported version. If your project only runs on a
   newer PHP, change `config.platform.php` in `composer.json` and run `composer update`.

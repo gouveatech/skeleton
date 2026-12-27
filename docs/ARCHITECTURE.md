@@ -12,8 +12,8 @@ public/index.php
     HttpKernel               ErrorHandling > SecurityHeaders > ErrorHandling > NotFoundView > Router > controller
 ```
 
-The skeleton has no kernel, router, container or renderer of its own. `App\Bootstrap\WebApplication` composes the
-libraries and is the only class that knows how they fit together.
+The skeleton has no kernel, router, container or renderer of its own. `App\Bootstrap\WebApplication` decides how
+the libraries are configured, and `App\Bootstrap\Composition` joins Core and HTTP.
 
 ## Decisions
 
@@ -35,11 +35,14 @@ libraries and is the only class that knows how they fit together.
 
 The dependency goes one way: the skeleton uses the framework, never the opposite.
 
-Today `gouveatech/framework` has no `composer.json` and no code, so nothing here refers to it or assumes its API. When it
-has a real contract:
+`gouveatech/framework` provides `FrameworkPreset`, which joins Core and HTTP and accepts the configuration, container,
+providers, routes and middleware of the application. Logging, MVC and Security stay direct dependencies of the skeleton,
+because the framework leaves them optional.
 
-1. `php tools/framework-check.php --framework=PATH` installs a disposable copy of the skeleton in which
-   `gouveatech/framework` replaces the five direct GouveaTech libraries, and runs lint, tests and PHPStan. The checkout is only read.
-   This proves that the framework brings compatible libraries.
-2. If the framework offers its own composition, `WebApplication::create()` is what changes. `handle()`,
-   `handleGlobals()`, `configuration()`, `container()` and `shutdown()` are what the rest of the project uses.
+It is still a P1 candidate without a version to install, so the skeleton does the same small job in
+`App\Bootstrap\Composition`, whose methods match `FrameworkApplication`. `tools/framework-check.php --framework=PATH` copies
+the skeleton, replaces that class with one that calls `FrameworkPreset`, and runs lint, tests and PHPStan on the checkout,
+which is only read.
+
+When the framework has a release: add it to `composer.json`, call `FrameworkPreset::create()` from
+`WebApplication::create()` and delete `Composition` and `tools/framework/`.

@@ -7,9 +7,9 @@ declare(strict_types=1);
  *
  *     php tools/framework-check.php --framework=../framework
  *
- * A disposable copy of the skeleton replaces its direct GouveaTech runtime libraries with gouveatech/framework
- * and must still install, pass its tests and pass PHPStan. Exit code 2 means there is no framework to test;
- * it is never reported as success.
+ * A disposable copy of the skeleton requires the checkout and builds its application with FrameworkPreset
+ * (tools/framework/Composition.php). It must install, pass every test and pass PHPStan. Exit code 2 means there is
+ * no framework to test; it is never reported as success.
  */
 require __DIR__ . '/support.php';
 
@@ -32,11 +32,6 @@ $project = createProject($root, $work, $environment, ['--no-install']);
 
 $manifest = readJson($project . '/composer.json');
 $requirements = is_array($manifest['require'] ?? null) ? $manifest['require'] : [];
-foreach (array_keys($requirements) as $dependency) {
-    if (str_starts_with((string) $dependency, 'gouveatech/')) {
-        unset($requirements[$dependency]);
-    }
-}
 $requirements['gouveatech/framework'] = '*@dev';
 $manifest['require'] = $requirements;
 // Copied, not linked: nothing run here can write to the checkout.
@@ -45,6 +40,7 @@ $manifest['repositories'] = [
 ];
 file_put_contents($project . '/composer.json', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 unlink($project . '/composer.lock');
+copy(__DIR__ . '/framework/Composition.php', $project . '/app/Bootstrap/Composition.php');
 
 fwrite(STDOUT, run([...composer(), 'update', '--no-interaction', '--no-progress'], $project, $environment));
 foreach (['lint', 'test', 'analyse'] as $script) {

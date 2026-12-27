@@ -1,7 +1,8 @@
 # Notes for coding agents
 
 - Read [ARCHITECTURE.md](../ARCHITECTURE.md) first. Do not add a kernel, container, router or renderer here.
-- Library APIs: check `vendor/gouveatech/*/src`. Do not assume an API of `gouveatech/framework`.
+- Library APIs: check `vendor/gouveatech/*/src`. The skeleton does not depend on `gouveatech/framework`
+  yet; `tools/framework/` holds the version that does.
 - `app/`, `bootstrap/`, `config/`, `public/`, `resources/`, `routes/`, `scripts/`, `storage/` and `tests/` go to every new
   project. `.github/`, `docs/` and `tools/` do not (`.gitattributes`).
 - A new environment variable changes four places: `bootstrap/environment.php`, `config/`, `.env.example` and the README table.
