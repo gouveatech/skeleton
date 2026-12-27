@@ -4,7 +4,7 @@ Assets: source code, configuration and secrets in `.env`, logs, and what error m
 
 | Threat | Control | Evidence |
 |---|---|---|
-| Source, `.env` or logs served as files | Only `public/` is the document root; `.htaccess` denies the rest; hidden files denied | `tools/apache-check.sh`, `tools/consumer-check.php`, `SecurityTest` |
+| Source, `.env` or logs served as files | Only `public/` is the document root; `.htaccess` denies the rest; hidden files denied | `tools/apache-check.sh`, `tools/nginx-check.sh`, `tools/consumer-check.php`, `SecurityTest` |
 | Failure details shown to visitors | Production by default; debug only in `local`; no trace in any mode; `display_errors=0`; last-resort 500 | `ErrorHandlingTest`, `FrontControllerTest` |
 | Secrets in error messages or logs | HTTP errors are generic; bootstrap failures log the exception class only; deprecation messages are omitted; application Logging redacts known sensitive keys | `EnvironmentLoaderTest`, `ConfigurationTest`, `FrontControllerTest`, `FrontControllerLogTest` |
 | Request data posing as environment | Only declared names are read | `EnvironmentLoaderTest` |

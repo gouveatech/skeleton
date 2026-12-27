@@ -12,7 +12,7 @@ trap 'docker rm -f "$nginx" "$php" >/dev/null 2>&1 || true; docker network rm "$
 docker network create "$network" >/dev/null
 docker run -d --name "$php" --network "$network" --network-alias skeleton-php php:8.5-fpm >/dev/null
 docker exec "$php" mkdir -p /srv/app
-docker cp "$root/." "$php:/srv/app"
+git -C "$root" archive HEAD | docker exec -i "$php" tar -x -C /srv/app
 docker exec "$php" sh -c 'printf "APP_ENV=production\nAPP_DEBUG=false\nLOG_CHANNEL=stderr\n" > /srv/app/.env'
 docker run -d --name "$nginx" --network "$network" -p 127.0.0.1::80 \
     -v "$root/tools/nginx-check.conf:/etc/nginx/conf.d/default.conf:ro" nginx:stable-alpine >/dev/null
@@ -35,7 +35,7 @@ expect 200 "$base/css/app.css"
 expect 404 "$base/composer.json"
 expect 403 "$base/.env"
 expect 403 "$base/.env.example"
-expect 404 "$base/%2e%2e/composer.json"
+expect 400 "$base/%2e%2e/composer.json"
 
 [ "$failed" = 0 ] || { docker logs "$nginx" | tail -30; docker logs "$php" | tail -30; exit 1; }
 echo "Nginx and PHP-FPM checks passed."

@@ -111,15 +111,6 @@ final class FrontControllerTest extends TestCase
             PHP);
 
         $response = $this->request('GET / HTTP/1.1');
-        if (str_contains($code, 'memory_limit') && !preg_match('#^HTTP/1\.[01] 500 #', $response)) {
-            // PHP 8.1's built-in server may terminate the request worker before userland can emit the emergency 500.
-            self::assertLessThan(80200, PHP_VERSION_ID);
-            self::assertSame('', $response);
-            self::assertStringContainsString('Allowed memory size', $this->serverLog());
-            self::assertFalse(proc_get_status($this->server)['running']);
-
-            return;
-        }
         $this->assertGenericError($response);
         self::assertStringContainsString('Fatal error', $this->serverLog());
     }

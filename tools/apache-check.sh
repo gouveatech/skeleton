@@ -8,7 +8,8 @@ name="skeleton-apache-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 
 docker run -d --name "$name" -e APP_ENV=production -e APP_DEBUG=false -e LOG_CHANNEL=stderr -p 127.0.0.1::80 -p 127.0.0.1::81 php:8.5-apache >/dev/null
-docker cp "$root/." "$name:/srv/app"
+docker exec "$name" mkdir -p /srv/app
+git -C "$root" archive HEAD | docker exec -i "$name" tar -x -C /srv/app
 docker exec "$name" bash -c '
     set -e
     echo "SYNTHETIC=hidden" > /srv/app/public/.hidden

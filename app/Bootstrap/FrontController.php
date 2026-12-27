@@ -15,6 +15,7 @@ use Throwable;
 final class FrontController
 {
     private const FATAL = E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR;
+    private ?string $emergencyMemory = null;
 
     /** @param Closure(): WebApplication $bootstrap */
     public function __construct(private readonly Closure $bootstrap)
@@ -38,13 +39,18 @@ final class FrontController
     {
         header_remove('X-Powered-By');
         set_error_handler(self::handleError(...));
-        register_shutdown_function(static function (): void {
+        register_shutdown_function(function (): void {
             $error = error_get_last();
             if ($error !== null && ($error['type'] & self::FATAL) !== 0) {
                 // PHP already wrote the details to the error log.
+                if ($this->emergencyMemory !== null) {
+                    $this->emergencyMemory = null;
+                }
                 self::answerServerError();
             }
         });
+        // Keep enough memory to discard partial output and emit the generic 500 after an allocation failure.
+        $this->emergencyMemory = str_repeat('x', 262144);
 
         $application = null;
         try {

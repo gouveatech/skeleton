@@ -180,16 +180,42 @@ composer install --no-dev --classmap-authoritative
 3. Give the web server user write access to `storage/logs/` only, or use `LOG_CHANNEL=stderr`.
 4. With HTTPS working, set `SECURITY_HSTS_MAX_AGE`, starting with a small value.
 
-Apache needs `mod_rewrite` and `AllowOverride All` for the project directory. For nginx with PHP-FPM:
+Apache needs `mod_rewrite` and `AllowOverride All` for the project directory. For nginx with PHP-FPM, put the `map` in
+the `http` context. It normalizes Nginx's empty no-body length to `0`; the HTTP SAPI adapter rejects an empty
+`CONTENT_LENGTH` value.
 
 ```nginx
+map $content_length $skeleton_content_length {
+    ""      0;
+    default $content_length;
+}
+
 server {
     root /srv/my-app/public;
+    index index.php;
 
     location ~ /\.(?!well-known/) { deny all; }
-    location / { try_files $uri /index.php$is_args$args; }
+    location / { try_files $uri $uri/ /index.php$is_args$args; }
     location = /index.php {
-        include fastcgi_params;
+        fastcgi_param QUERY_STRING $query_string;
+        fastcgi_param REQUEST_METHOD $request_method;
+        fastcgi_param CONTENT_TYPE $content_type if_not_empty;
+        fastcgi_param CONTENT_LENGTH $skeleton_content_length;
+        fastcgi_param SCRIPT_NAME $fastcgi_script_name;
+        fastcgi_param REQUEST_URI $request_uri;
+        fastcgi_param DOCUMENT_URI $document_uri;
+        fastcgi_param DOCUMENT_ROOT $document_root;
+        fastcgi_param SERVER_PROTOCOL $server_protocol;
+        fastcgi_param REQUEST_SCHEME $scheme;
+        fastcgi_param HTTPS $https if_not_empty;
+        fastcgi_param GATEWAY_INTERFACE CGI/1.1;
+        fastcgi_param SERVER_SOFTWARE nginx/$nginx_version;
+        fastcgi_param REMOTE_ADDR $remote_addr;
+        fastcgi_param REMOTE_PORT $remote_port;
+        fastcgi_param SERVER_ADDR $server_addr;
+        fastcgi_param SERVER_PORT $server_port;
+        fastcgi_param SERVER_NAME $server_name;
+        fastcgi_param REDIRECT_STATUS 200;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         fastcgi_pass unix:/run/php/php-fpm.sock;
     }
@@ -205,7 +231,7 @@ server {
 - The application must be at the root of its host. Addresses such as `example.com/my-app/` are not supported.
 - `composer.lock` is resolved for PHP 8.1 so that it installs on every supported version. If your project only runs on a
   newer PHP, change `config.platform.php` in `composer.json` and run `composer update`.
-- The nginx example is a reference and is not covered by the automated tests; the Apache rules are.
+- The nginx FastCGI example is exercised with PHP-FPM in CI; Apache's document-root and rewrite rules are also tested in CI.
 
 ## License
 
