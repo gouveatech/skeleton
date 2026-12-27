@@ -10,6 +10,8 @@ use GouveaTech\Core\Config\ConfigRepository;
 use GouveaTech\Core\Container\Container;
 use GouveaTech\Core\Environment\Environment;
 use GouveaTech\Core\Provider\ServiceProvider;
+use GouveaTech\Framework\FrameworkApplication;
+use GouveaTech\Framework\FrameworkPreset;
 use GouveaTech\Http\Emitter\SapiResponseEmitter;
 use GouveaTech\Http\Exception\HttpException;
 use GouveaTech\Http\Factory\ResponseFactory;
@@ -30,13 +32,13 @@ use Throwable;
 /**
  * Composes the published GouveaTech libraries into one web application.
  *
- * Settings, logging, views, error answers and security headers are decided here; Composition joins Core and HTTP.
- * There is no kernel of its own.
+ * Settings, logging, views, error answers and security headers are decided here; FrameworkPreset composes Core and HTTP.
+ * There is no kernel, container or application lifecycle of its own.
  */
 final class WebApplication implements RequestHandlerInterface
 {
     private function __construct(
-        private readonly Composition $composition,
+        private readonly FrameworkApplication $framework,
         private readonly ErrorHandlingMiddleware $errors,
         private readonly SecurityHeadersMiddleware $headers,
     ) {
@@ -56,12 +58,9 @@ final class WebApplication implements RequestHandlerInterface
         // so error responses carry the security headers too.
         $errors = new ErrorHandlingMiddleware(new ResponseFactory($factory, $factory), $debug, $reporter);
 
-        // Core does not register the configuration; without this, autowiring would inject an empty one.
-        $container = new Container();
-        $container->instance(ConfigRepository::class, $configuration);
-        $composition = Composition::create(
+        $framework = FrameworkPreset::create(
             configuration: $configuration,
-            container: $container,
+            container: new Container(),
             environment: $environment,
             providers: [
                 new LoggingServiceProvider($logs),
@@ -72,20 +71,21 @@ final class WebApplication implements RequestHandlerInterface
                 )),
                 ...self::providers($root),
             ],
-            routes: self::routes($root),
-            middleware: [$headers, $errors],
+            configureRoutes: self::routes($root),
+            httpMiddleware: [$headers, $errors],
             debug: $debug,
             reporter: $reporter,
-            factory: $factory,
+            psr17Factory: $factory,
         );
-        $composition->boot();
+        // Keep boot outside a finally block: Core has already released the application after a failed boot.
+        $framework->boot();
 
-        return new self($composition, $errors, $headers);
+        return new self($framework, $errors, $headers);
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        return $this->composition->httpKernel()->handle($request);
+        return $this->framework->httpKernel()->handle($request);
     }
 
     /** Answers the current web server request. */
@@ -109,22 +109,22 @@ final class WebApplication implements RequestHandlerInterface
 
             return;
         }
-        $this->composition->httpKernel()->handleAndEmit($request, $emitter);
+        $this->framework->httpKernel()->handleAndEmit($request, $emitter);
     }
 
     public function configuration(): ConfigRepository
     {
-        return $this->composition->core()->configuration();
+        return $this->framework->core()->configuration();
     }
 
     public function container(): Container
     {
-        return $this->composition->core()->container();
+        return $this->framework->core()->container();
     }
 
     public function shutdown(): void
     {
-        $this->composition->shutdown();
+        $this->framework->shutdown();
     }
 
     /** @return Closure(Throwable): void */
@@ -150,7 +150,7 @@ final class WebApplication implements RequestHandlerInterface
         return $maxAge === 0 ? $headers : $headers->withStrictTransportSecurity($maxAge);
     }
 
-    /** @return Closure(Router): void */
+    /** @return Closure(Router, Container, ConfigRepository): void */
     private static function routes(string $root): Closure
     {
         $routes = require $root . '/routes/web.php';
@@ -158,7 +158,7 @@ final class WebApplication implements RequestHandlerInterface
             throw new BootstrapException('routes/web.php must return a closure that receives the router.');
         }
 
-        return static function (Router $router) use ($routes): void {
+        return static function (Router $router, Container $container, ConfigRepository $configuration) use ($routes): void {
             $routes($router);
         };
     }

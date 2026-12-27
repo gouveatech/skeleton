@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ee674d080e62ffb214a33be8e3e58ab6",
+    "content-hash": "0fdd842de1c3752b6ffc1ae3325bff4f",
     "packages": [
         {
             "name": "gouveatech/core",
@@ -62,6 +62,99 @@
                 "source": "https://github.com/gouveatech/core"
             },
             "time": "2026-12-17T14:30:44+00:00"
+        },
+        {
+            "name": "gouveatech/framework",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/gouveatech/framework.git",
+                "reference": "213df5ffc1c59cc8cd22a1539f2e3f8b3325800d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/gouveatech/framework/zipball/213df5ffc1c59cc8cd22a1539f2e3f8b3325800d",
+                "reference": "213df5ffc1c59cc8cd22a1539f2e3f8b3325800d",
+                "shasum": ""
+            },
+            "require": {
+                "gouveatech/core": "^0.1.0",
+                "gouveatech/http": "^0.1.0",
+                "php": ">=8.1 <8.6",
+                "psr/container": "^2.0",
+                "psr/http-server-middleware": "^1.0"
+            },
+            "require-dev": {
+                "ext-pdo_sqlite": "*",
+                "gouveatech/authentication": "^0.1.1",
+                "gouveatech/authorization": "^0.1.0",
+                "gouveatech/cache": "^0.1.0",
+                "gouveatech/console": "^0.1.1",
+                "gouveatech/datalayer": "^0.2.0",
+                "gouveatech/events": "^0.1.0",
+                "gouveatech/logging": "^0.1.0",
+                "gouveatech/multitenant": "^0.1.0",
+                "gouveatech/mvc": "^0.1.0",
+                "gouveatech/persistence": "^0.2.0",
+                "gouveatech/session": "^0.1.1",
+                "gouveatech/testing": "^0.1.0",
+                "gouveatech/validator": "^0.1.0",
+                "nyholm/psr7": "^1.8.2",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^10.5.62",
+                "psr/event-dispatcher": "^1.0",
+                "psr/http-factory": "^1.1",
+                "psr/http-message": "^2.0",
+                "psr/http-server-handler": "^1.0"
+            },
+            "suggest": {
+                "gouveatech/assets": "^0.1.0 for explicit asset registration in application modules",
+                "gouveatech/authentication": "^0.1.1 for session-backed authentication",
+                "gouveatech/authorization": "^0.1.0 for explicit authorization policies and middleware",
+                "gouveatech/cache": "^0.1.0 for explicitly configured PSR-6/PSR-16 stores and locks",
+                "gouveatech/console": "^0.1.1 for CLI commands and workers",
+                "gouveatech/datalayer": "^0.2.0 for PDO query access",
+                "gouveatech/events": "^0.1.0 for PSR-14 event dispatch",
+                "gouveatech/logging": "^0.1.0 for PSR-3 structured logging",
+                "gouveatech/multitenant": "^0.1.0 for explicit tenant context and isolation contracts",
+                "gouveatech/mvc": "^0.1.0 for PHP controller and view integration",
+                "gouveatech/persistence": "^0.2.0 for scoped DataLayer connections and transactions",
+                "gouveatech/security": "^0.1.1 for cryptography, tokens, and CSRF primitives",
+                "gouveatech/session": "^0.1.1 for request-scoped session services",
+                "gouveatech/testing": "^0.1.0 for application and HTTP test utilities",
+                "gouveatech/ui": "^0.1.1 for server-rendered components",
+                "gouveatech/validator": "^0.1.0 for explicit input validation"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "GouveaTech\\Framework\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Angelo Gouvea",
+                    "homepage": "https://github.com/gouveatech"
+                }
+            ],
+            "description": "Curated, modular application bootstrap for the GouveaTech PHP Framework.",
+            "homepage": "https://github.com/gouveatech/framework",
+            "keywords": [
+                "application",
+                "framework",
+                "modular",
+                "php"
+            ],
+            "support": {
+                "issues": "https://github.com/gouveatech/framework/issues",
+                "security": "https://github.com/gouveatech/framework/security/policy",
+                "source": "https://github.com/gouveatech/framework"
+            },
+            "time": "2026-12-27T20:04:39+00:00"
         },
         {
             "name": "gouveatech/http",

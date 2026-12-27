@@ -108,7 +108,7 @@ jobs:
         run: bash tools/nginx-check.sh
 
   framework-integration:
-    name: Public Framework P1 integration
+    name: Framework P2 contract integration
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: gouveatech/framework
-          ref: 4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973
+          ref: 38cca45ccf216cbbd1ac3bf5e209ae51305fff93
           path: framework-source
           persist-credentials: false
       - name: Set up PHP
@@ -128,8 +128,8 @@ jobs:
           extensions: dom, zip
           coverage: none
           tools: composer:v2
-      - name: Test integration against the exact public Framework P1 SHA
-        run: php tools/framework-check.php --framework=framework-source --framework-sha=4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973
+      - name: Test integration against the exact audited Framework P2 SHA
+        run: php tools/framework-check.php --framework=framework-source --framework-sha=38cca45ccf216cbbd1ac3bf5e209ae51305fff93
 
   code-audit:
     name: Code Audit and Git metadata

@@ -7,13 +7,15 @@ public/index.php
   FrontController            PHP errors to exceptions; last-resort 500
     bootstrap/app.php        environment, then WebApplication::create()
       Settings               config/*.php (50) < environment (100) < safety and paths (1000)
-      Core Application       container, providers, lifecycle
-        LoggingServiceProvider, HttpServiceProvider, MvcServiceProvider, bootstrap/providers.php
-    HttpKernel               ErrorHandling > SecurityHeaders > ErrorHandling > NotFoundView > Router > controller
+      FrameworkPreset        one Core application/container plus the HTTP provider and kernel
+        LoggingServiceProvider, MvcServiceProvider, bootstrap/providers.php
+    FrameworkApplication    explicit boot, running HTTP kernel, request and shutdown lifecycle
+      HttpKernel             ErrorHandling > SecurityHeaders > ErrorHandling > NotFoundView > Router > controller
 ```
 
 The skeleton has no kernel, router, container or renderer of its own. `App\Bootstrap\WebApplication` decides how
-the libraries are configured, and `App\Bootstrap\Composition` joins Core and HTTP.
+the libraries are configured and delegates Core + HTTP composition and lifecycle to `FrameworkPreset` and
+`FrameworkApplication`.
 
 ## Decisions
 
@@ -22,8 +24,9 @@ the libraries are configured, and `App\Bootstrap\Composition` joins Core and HTT
   acts if the header middleware itself fails.
 - **Requests rejected before PSR-7.** `HttpKernel::handleGlobalsAndEmit()` answers them outside the middleware.
   `WebApplication::handleGlobals()` builds the request itself so that this answer has the headers too.
-- **Configuration in the container.** Core does not register `ConfigRepository`, and autowiring would silently create
-  an empty one. `WebApplication` registers the real instance.
+- **Configuration in the container.** `FrameworkPreset` registers the same `ConfigRepository`, `Container`, Core
+  `Application` and PSR container instance that belong to this application. The Skeleton creates one container per
+  `WebApplication`; it does not preload a parallel configuration entry.
 - **Environment.** Core reads the process but not `.env`. `EnvironmentLoader` adds a strict reader and passes on only the
   names declared in `bootstrap/environment.php`, because under CGI the process also has request data. Nothing is
   written to `$_ENV` or `putenv()`.
@@ -33,18 +36,22 @@ the libraries are configured, and `App\Bootstrap\Composition` joins Core and HTT
 
 ## Integration with gouveatech/framework
 
-The dependency goes one way: the skeleton uses the framework, never the opposite.
+The dependency goes one way: the Skeleton uses the Framework, never the opposite. The required package constraint is
+`gouveatech/framework ^0.1.0`; Core and HTTP remain direct requirements because application code imports their public
+types. Logging, MVC and Security also remain direct requirements because the generated application configures them.
 
-`gouveatech/framework` provides `FrameworkPreset`, which joins Core and HTTP and accepts the configuration, container,
-providers, routes and middleware of the application. Logging, MVC and Security stay direct dependencies of the skeleton,
-because the framework leaves them optional.
+`FrameworkPreset::create()` receives the app's configuration, a newly created container, environment, providers, route
+configuration callback, middleware, debug flag, reporter and PSR-17 factory. It creates the Core and HTTP composition,
+registers the exact application objects in that container and returns `FrameworkApplication`. The Skeleton calls
+`boot()` explicitly. `httpKernel()` is used only while the Core app is running, and `shutdown()` closes that same app.
 
-It is still a P1 candidate without a version to install, so the skeleton does the same small job in
-`App\Bootstrap\Composition`, whose methods match `FrameworkApplication`. `tools/framework-check.php --framework=PATH` copies
-and requires `--framework-sha=40-hex-commit`. It replaces that class with one that calls `FrameworkPreset`, then runs
-lint, tests and PHPStan on a clean
-canonical checkout pinned to the requested SHA. CI checks the public Framework P1 commit
-`4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973`.
+The integration contract is pinned to the independently audited Framework P2 commit
+`38cca45ccf216cbbd1ac3bf5e209ae51305fff93`. `tools/framework-check.php --framework=PATH --framework-sha=40-hex-commit`
+requires a clean checkout from the canonical Framework repository. It creates a disposable project and adds a temporary
+path repository with version `0.1.0` only to that copy, so the stable public requirement resolves against the exact
+candidate SHA. It does not replace Skeleton classes or add a path repository to this repository's Composer metadata.
 
-When the framework has a release: add it to `composer.json`, call `FrameworkPreset::create()` from
-`WebApplication::create()` and delete `Composition` and `tools/framework/`.
+Framework 0.1.0 is installed and locked from Packagist at source and dist reference
+`213df5ffc1c59cc8cd22a1539f2e3f8b3325800d`, the commit behind tag `v0.1.0`. The exact-P2 path-based check above
+proves the audited composition contract; it remains separate from the public-package consumer. The clean consumer and
+full GitHub CI for this Skeleton branch are the remaining integration evidence.

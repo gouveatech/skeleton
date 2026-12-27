@@ -16,7 +16,7 @@ final class ErrorHandlingTest extends TestCase
         <?php
         return static function (\GouveaTech\Http\Routing\Router $router): void {
             $router->get('/fail', static function (): never {
-                throw new RuntimeException('synthetic detail');
+                throw new RuntimeException('synthetic detail token=synthetic-secret');
             });
         };
         PHP;
@@ -46,6 +46,7 @@ final class ErrorHandlingTest extends TestCase
 
         $logs = $this->project->logs();
         self::assertStringContainsString('synthetic detail', $logs);
+        self::assertStringNotContainsString('synthetic-secret', $logs);
         self::assertSame(1, substr_count($logs, 'Unhandled exception.'));
     }
 
@@ -53,7 +54,7 @@ final class ErrorHandlingTest extends TestCase
     {
         $body = $this->client(['APP_ENV' => 'local', 'APP_DEBUG' => 'true'])->get('/fail')->assertStatus(500)->body();
 
-        self::assertSame('synthetic detail', $body);
+        self::assertSame('synthetic detail token=synthetic-secret', $body);
     }
 
     public function testLocalWithoutDebugHidesTheFailure(): void
