@@ -72,7 +72,10 @@ function temporaryDirectory(): string
         fail('A temporary directory could not be created.');
     }
     register_shutdown_function(static function () use ($directory): void {
-        removeTree($directory);
+        // Registered from inside a shutdown function to run last, after any server using the directory has stopped.
+        register_shutdown_function(static function () use ($directory): void {
+            removeTree($directory);
+        });
     });
 
     return $directory;
@@ -132,7 +135,7 @@ function createProject(string $root, string $work, array $environment, array $op
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     fwrite(STDOUT, run([
         ...composer(), 'create-project', '--no-interaction', '--no-progress', '--stability=dev',
-        '--repository=' . $repository, '--add-repository', ...$options, 'gouveatech/skeleton', $work . '/project',
+        '--repository=' . $repository, ...$options, 'gouveatech/skeleton', $work . '/project',
     ], $work, $environment));
 
     return $work . '/project';
