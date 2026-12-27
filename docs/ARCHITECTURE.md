@@ -45,16 +45,13 @@ configuration callback, middleware, debug flag, reporter and PSR-17 factory. It 
 registers the exact application objects in that container and returns `FrameworkApplication`. The Skeleton calls
 `boot()` explicitly. `httpKernel()` is used only while the Core app is running, and `shutdown()` closes that same app.
 
-The integration contract is pinned to the independently audited Framework P2 commit
-`38cca45ccf216cbbd1ac3bf5e209ae51305fff93`. `tools/framework-check.php --framework=PATH --framework-sha=40-hex-commit`
-requires a clean checkout from the canonical Framework repository. It creates a disposable project and adds a temporary
-path repository with version `0.1.0` only to that copy, so the stable public requirement resolves against the exact
-candidate SHA. It does not replace Skeleton classes or add a path repository to this repository's Composer metadata.
+The Framework is consumed only as the published package: `composer.json` declares no extra repository and
+`composer.lock` points to a tagged release on GitHub. `tools/consumer-check.php` creates a project from the committed
+files and fails if any `gouveatech/*` package is not a public stable release, or if the authoritative autoload does not
+find the application and the Framework.
 
-Framework 0.1.0 is installed and locked from Packagist at source and dist reference
-`213df5ffc1c59cc8cd22a1539f2e3f8b3325800d`, the commit behind tag `v0.1.0`. The exact-P2 path-based check above
-proves the audited composition contract; it remains separate from the public-package consumer. The committed Skeleton
-candidate archive at `79c7a9a018d867884c57ab529afcffe8773cf7ba` passed the clean consumer locally with Framework from
-Packagist. GitHub Actions run `52171661184` passed 16/16 jobs on that SHA, including PHP 8.1–8.5 on Ubuntu and Windows,
-Apache, Nginx/PHP-FPM, and the exact P2 contract consumer. After fast-forward integration, run `52172853598` passed
-16/16 jobs on `main` at `2e43692`.
+## Failure messages
+
+The PHP error log receives the class of every failure of the front controller. The message is added only for the
+exceptions whose text is made of names: `App\Bootstrap\BootstrapException` (which carries a separate log message when
+its text quotes `.env`), Core environment exceptions and Core provider bootstrap failures.

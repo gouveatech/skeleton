@@ -3,9 +3,8 @@
 Starting point for PHP applications built with the GouveaTech PHP libraries: a public front controller,
 configuration, routes, views, logging, security headers and tests, already working together.
 
-> **Status: integration P1 candidate.** Skeleton P2 is approved; this branch adopts the audited Framework P2 contract
-> and requires the public `gouveatech/framework:^0.1.0` package. Framework 0.1.0 resolves from Packagist. The clean
-> consumer passed locally and candidate CI passed 16/16 jobs. The independent P2 audit and Skeleton release remain pending.
+> **Status: not released yet.** The application runs on the public `gouveatech/framework:^0.1.0` package. There is no
+> Skeleton release or Packagist package, so it is installed from this repository.
 
 ## Requirements
 
@@ -17,8 +16,7 @@ No database, Node.js, other PHP framework or paid service is needed.
 
 ## Installation
 
-While Skeleton is not on Packagist, Composer has to be told where the repository is. This candidate also needs the
-Framework 0.1.0 package from Packagist before `composer install` can resolve its stable dependency:
+While Skeleton is not on Packagist, Composer has to be told where the repository is:
 
 ```bash
 composer create-project gouveatech/skeleton my-app dev-main \
@@ -128,7 +126,8 @@ Values come from `config/*.php`; the variables below override them. Process vari
 
 To add a variable, declare it in `bootstrap/environment.php`, give its key a default in `config/` and add it to
 `.env.example`. A name in `.env` that is not declared, or a value of the wrong type, stops the application: the visitor
-gets a plain 500 and the PHP error log says which name is wrong, without its value.
+gets a plain 500 and the PHP error log says which variable, configuration key or `.env` line is wrong, without its
+value.
 
 `.env` accepts `NAME=value` and `NAME="value with spaces"`. There is no interpolation, `export` or inline comment.
 It is ignored by Git and must stay that way.
@@ -226,10 +225,6 @@ server {
 
 ## Limitations
 
-- This branch uses the final audited `FrameworkPreset` and `FrameworkApplication` contract from Framework P2. Framework
-  0.1.0 is resolved from Packagist in `composer.lock`; the clean consumer and candidate CI passed. The independent P2
-  audit and Skeleton release remain pending.
-- This integration candidate has not completed its independent P2 audit or Skeleton release.
 - The application must be at the root of its host. Addresses such as `example.com/my-app/` are not supported.
 - `composer.lock` is resolved for PHP 8.1 so that it installs on every supported version. If your project only runs on a
   newer PHP, change `config.platform.php` in `composer.json` and run `composer update`.
