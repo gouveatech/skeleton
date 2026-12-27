@@ -2,9 +2,9 @@
 
 > **Retomada**
 > Base auditada: código P1 `c5cdbaf`; auditoria final sobre `d9fd3ce25887fca2c6a5474033b3c734e59fa364`.
-> Defeitos corrigidos e regressões aprovadas; integração testada com Framework público no SHA `4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973`.
-> Limitação reproduzida: PHP 8.1 no servidor embutido fecha requisição em OOM sem resposta HTTP; matriz integral do SHA auditado: CI `52160727726`, 16/16.
-> Próximo passo: confirmar a CI deste relatório e encerrar a reserva da missão; sem tag, Release, Packagist ou deploy.
+> Defeitos corrigidos; integração aprovada com Framework público no SHA `4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973`; limitação OOM PHP 8.1 documentada.
+> CI do código `52160727726` e CI deste relatório `52161391190`: 16/16 jobs aprovados.
+> Próximo passo: liberar a reserva da missão; sem tag, Release, Packagist ou deploy.
 
 ## Veredito
 
@@ -66,6 +66,8 @@ O ambiente local não tem Bash nem Docker. Portanto, os checks de shell e os ser
 ## CI integral
 
 Workflow `Skeleton P2 CI`, execução [52160727726](https://github.com/gouveatech/skeleton/actions/runs/52160727726), SHA `d9fd3ce25887fca2c6a5474033b3c734e59fa364`: **16/16 jobs aprovados**.
+
+O relatório e a branch final também passaram integralmente na execução [52161391190](https://github.com/gouveatech/skeleton/actions/runs/52161391190): **16/16 jobs aprovados**.
 
 - PHP 8.1–8.5 em Ubuntu e Windows: 10 jobs.
 - Dependências mais recentes em PHP 8.1 e 8.5: 2 jobs.
