@@ -91,6 +91,8 @@ final class WebApplication implements RequestHandlerInterface
     /** Answers the current web server request. */
     public function handleGlobals(): void
     {
+        // Refused outside RUNNING with the same exception as handle(), before any service is taken from the container.
+        $kernel = $this->framework->httpKernel();
         $requests = $this->container()->get(SapiRequestFactory::class);
         $emitter = $this->container()->get(SapiResponseEmitter::class);
         if (!$requests instanceof SapiRequestFactory || !$emitter instanceof SapiResponseEmitter) {
@@ -109,7 +111,7 @@ final class WebApplication implements RequestHandlerInterface
 
             return;
         }
-        $this->framework->httpKernel()->handleAndEmit($request, $emitter);
+        $kernel->handleAndEmit($request, $emitter);
     }
 
     public function configuration(): ConfigRepository

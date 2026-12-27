@@ -73,6 +73,7 @@ final class EnvironmentLoader
             if (!in_array($name, $this->names, true)) {
                 throw new BootstrapException(
                     "'{$name}' on line {$number} of the .env file is not declared in bootstrap/environment.php.",
+                    "Line {$number} of the .env file sets a name that is not declared in bootstrap/environment.php.",
                 );
             }
             if (array_key_exists($name, $values)) {

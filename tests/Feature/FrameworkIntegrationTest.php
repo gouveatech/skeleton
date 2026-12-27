@@ -9,6 +9,7 @@ use GouveaTech\Core\Application\Application;
 use GouveaTech\Core\Application\ApplicationState;
 use GouveaTech\Core\Config\ConfigRepository;
 use GouveaTech\Core\Container\Container;
+use GouveaTech\Core\Exception\BootstrapException;
 use GouveaTech\Core\Exception\InvalidApplicationStateException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Container\ContainerInterface;
@@ -57,6 +58,66 @@ final class FrameworkIntegrationTest extends ApplicationTestCase
 
         $this->expectException(InvalidApplicationStateException::class);
         $application->handle((new Psr17Factory())->createServerRequest('GET', '/'));
+    }
+
+    public function testGlobalRequestsAreRefusedAfterShutdownLikeAnyOtherRequest(): void
+    {
+        $application = $this->application();
+        $application->shutdown();
+
+        $this->expectException(InvalidApplicationStateException::class);
+        $application->handleGlobals();
+    }
+
+    public function testBootFailureReleasesBootedProvidersAndLeavesOtherApplicationsRunning(): void
+    {
+        $healthy = $this->application();
+        $project = new TemporaryProject();
+        $project->write('bootstrap/providers.php', <<<'PHP'
+            <?php
+
+            $provider = static fn (string $id, array $after, bool $fails) => new class ($id, $after, $fails) implements \GouveaTech\Core\Provider\ServiceProvider {
+                public function __construct(private string $name, private array $after, private bool $fails) {}
+                public function id(): string { return $this->name; }
+                public function dependencies(): array { return $this->after; }
+                public function register(\GouveaTech\Core\Container\Container $container, \GouveaTech\Core\Config\ConfigRepository $configuration): void {}
+                public function boot(\GouveaTech\Core\Application\Application $application): void
+                {
+                    $GLOBALS['skeleton_events'][] = 'boot:' . $this->name;
+                    if ($this->fails) {
+                        throw new \RuntimeException('synthetic failure');
+                    }
+                }
+                public function shutdown(\GouveaTech\Core\Application\Application $application): void
+                {
+                    $GLOBALS['skeleton_events'][] = 'shutdown:' . $this->name;
+                }
+            };
+
+            return [
+                $provider('synthetic.first', [], false),
+                $provider('synthetic.second', ['synthetic.first'], true),
+                $provider('synthetic.third', ['synthetic.second'], false),
+            ];
+            PHP);
+        $GLOBALS['skeleton_events'] = [];
+
+        try {
+            $project->application();
+            self::fail('The boot failure should stop the application.');
+        } catch (BootstrapException $failure) {
+            self::assertSame('synthetic.second', $failure->providerId);
+            self::assertSame(
+                ['boot:synthetic.first', 'boot:synthetic.second', 'shutdown:synthetic.second', 'shutdown:synthetic.first'],
+                $GLOBALS['skeleton_events'],
+            );
+        } finally {
+            unset($GLOBALS['skeleton_events']);
+            $project->remove();
+        }
+
+        $response = $healthy->handle((new Psr17Factory())->createServerRequest('GET', '/health'));
+        self::assertSame(200, $response->getStatusCode());
     }
 
     public function testProviderBootFailureIsReportedWithSanitizedProviderContext(): void

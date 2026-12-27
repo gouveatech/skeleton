@@ -13,6 +13,11 @@ if (!is_file($root . '/vendor/autoload.php')) {
     error_log('The Composer dependencies are not installed. Run "composer install" in the project directory.');
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');
+    header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+    header('Referrer-Policy: no-referrer');
+    header('Permissions-Policy: camera=(), geolocation=(), microphone=()');
+    header('Cache-Control: no-store');
     echo 'Internal Server Error';
     exit;
 }

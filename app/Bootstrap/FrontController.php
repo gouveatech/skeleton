@@ -6,6 +6,8 @@ namespace App\Bootstrap;
 
 use Closure;
 use ErrorException;
+use GouveaTech\Core\Exception\BootstrapException as ProviderBootstrapException;
+use GouveaTech\Core\Exception\EnvironmentException;
 use Throwable;
 
 /**
@@ -87,7 +89,14 @@ final class FrontController
     private static function log(Throwable $failure): void
     {
         for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
-            error_log('Unhandled application failure: ' . $current::class);
+            // Only messages made of names chosen by the code are written; any other may quote a secret.
+            $detail = match (true) {
+                $current instanceof BootstrapException => $current->logMessage(),
+                $current instanceof EnvironmentException, $current instanceof ProviderBootstrapException
+                    => $current->getMessage(),
+                default => null,
+            };
+            error_log('Unhandled application failure: ' . $current::class . ($detail === null ? '' : ' - ' . $detail));
         }
     }
 
@@ -103,6 +112,9 @@ final class FrontController
         // After a fatal error http_response_code() warns and has no effect; the third argument always applies.
         header('Content-Type: text/plain; charset=utf-8', true, 500);
         header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+        header('Referrer-Policy: no-referrer');
+        header('Permissions-Policy: camera=(), geolocation=(), microphone=()');
         header('Cache-Control: no-store');
         echo 'Internal Server Error';
     }

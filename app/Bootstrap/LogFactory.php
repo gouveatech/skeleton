@@ -12,12 +12,17 @@ use GouveaTech\Logging\Handler\StderrHandler;
 use GouveaTech\Logging\Level;
 use GouveaTech\Logging\Logger;
 use GouveaTech\Logging\LogManager;
+use Psr\Log\InvalidArgumentException;
 
 final class LogFactory
 {
     public static function create(ConfigRepository $configuration): LogManager
     {
-        $level = Level::fromPsr(Settings::requireString($configuration, 'logging.level'));
+        try {
+            $level = Level::fromPsr(Settings::requireString($configuration, 'logging.level'));
+        } catch (InvalidArgumentException $failure) {
+            throw new BootstrapException("Configuration key 'logging.level' must be a PSR-3 log level.", previous: $failure);
+        }
         $handler = match (Settings::requireString($configuration, 'logging.channel')) {
             'file' => new DailyFileHandler(
                 LogDirectory::at(Settings::requireString($configuration, 'paths.storage') . '/logs', create: true),

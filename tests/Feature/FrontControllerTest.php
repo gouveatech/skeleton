@@ -65,6 +65,25 @@ final class FrontControllerTest extends TestCase
         self::assertStringContainsString('BootstrapException', $this->serverLog());
         self::assertStringNotContainsString('SYNTHETIC_SECRET', $this->serverLog());
         self::assertStringNotContainsString('synthetic-value', $this->serverLog());
+        self::assertStringContainsString('Line 3 of the .env file', $this->serverLog());
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function invalidSettings(): iterable
+    {
+        yield 'environment type' => ['APP_DEBUG=synthetic-banana', 'APP_DEBUG', 'synthetic-banana'];
+        yield 'log level' => ['LOG_LEVEL=synthetic-loud', 'logging.level', 'synthetic-loud'];
+        yield 'log channel' => ['LOG_CHANNEL=synthetic-pipe', 'logging.channel', 'synthetic-pipe'];
+    }
+
+    #[DataProvider('invalidSettings')]
+    public function testErrorLogNamesTheWrongSettingWithoutItsValue(string $line, string $name, string $value): void
+    {
+        $this->project->write('.env', $line . "\n");
+
+        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+        self::assertStringContainsString($name, $this->serverLog());
+        self::assertStringNotContainsString($value, $this->serverLog());
     }
 
     public function testBootstrapExceptionMessageIsNotWrittenToThePhpErrorLog(): void
@@ -112,8 +131,8 @@ final class FrontControllerTest extends TestCase
             PHP);
 
         $response = $this->request('GET / HTTP/1.1');
-        if (str_contains($code, 'memory_limit') && PHP_VERSION_ID < 80200) {
-            self::assertSame('', $response);
+        // PHP 8.1's built-in server may close without an answer, depending on the build and on the memory in use.
+        if (str_contains($code, 'memory_limit') && PHP_VERSION_ID < 80200 && $response === '') {
             self::assertStringContainsString('Allowed memory size', $this->serverLog());
             if (is_resource($this->server) && proc_get_status($this->server)['running']) {
                 self::assertMatchesRegularExpression('#^HTTP/1\.[01] 200 #', $this->request('GET /health HTTP/1.1'));
@@ -138,6 +157,9 @@ final class FrontControllerTest extends TestCase
         [$head, $body] = explode("\r\n\r\n", $response, 2) + [1 => ''];
         self::assertMatchesRegularExpression('#^HTTP/1\.[01] 500 #', $head, $this->serverLog());
         self::assertSame('Internal Server Error', $body, $this->serverLog());
+        foreach (['Content-Security-Policy', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy'] as $header) {
+            self::assertStringContainsStringIgnoringCase($header . ':', $head);
+        }
     }
 
     private function serverLog(): string
