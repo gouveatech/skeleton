@@ -49,8 +49,8 @@ final class FrontController
                 self::answerServerError();
             }
         });
-        // Keep enough memory to discard partial output and emit the generic 500 after an allocation failure.
-        $this->emergencyMemory = str_repeat('x', 262144);
+        // Keep a 3 MiB reserve so PHP 8.1 can unwind its allocator and emit the generic 500 after OOM.
+        $this->emergencyMemory = str_repeat('x', 3145728);
 
         $application = null;
         try {

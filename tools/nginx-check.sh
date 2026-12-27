@@ -7,12 +7,27 @@ suffix="$$"
 network="skeleton-nginx-network-$suffix"
 php="skeleton-php-$suffix"
 nginx="skeleton-nginx-$suffix"
-trap 'docker rm -f "$nginx" "$php" >/dev/null 2>&1 || true; docker network rm "$network" >/dev/null 2>&1 || true' EXIT
+temporary_root="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+stage="$(mktemp -d "$temporary_root/skeleton-nginx.XXXXXXXX")"
+marker="$stage/.skeleton-nginx-stage"
+printf '%s\n' "$stage" > "$marker"
+cleanup() {
+    docker rm -f "$nginx" "$php" >/dev/null 2>&1 || true
+    docker network rm "$network" >/dev/null 2>&1 || true
+    if [[ "$stage" == "$temporary_root"/skeleton-nginx.* && -f "$marker" ]] && [[ "$(cat "$marker")" == "$stage" ]]; then
+        rm -rf -- "$stage"
+    fi
+}
+trap cleanup EXIT
+
+git -C "$root" archive HEAD | tar -x -C "$stage"
+composer install --working-dir="$stage" --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
+rm -- "$marker"
 
 docker network create "$network" >/dev/null
 docker run -d --name "$php" --network "$network" --network-alias skeleton-php php:8.5-fpm >/dev/null
 docker exec "$php" mkdir -p /srv/app
-git -C "$root" archive HEAD | docker exec -i "$php" tar -x -C /srv/app
+tar -C "$stage" -cf - . | docker exec -i "$php" tar -xf - -C /srv/app
 docker exec "$php" sh -c 'printf "APP_ENV=production\nAPP_DEBUG=false\nLOG_CHANNEL=stderr\n" > /srv/app/.env'
 docker run -d --name "$nginx" --network "$network" -p 127.0.0.1::80 \
     -v "$root/tools/nginx-check.conf:/etc/nginx/conf.d/default.conf:ro" nginx:stable-alpine >/dev/null

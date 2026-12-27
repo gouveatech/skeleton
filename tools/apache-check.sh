@@ -5,11 +5,25 @@ set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 name="skeleton-apache-$$"
-trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+temporary_root="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+stage="$(mktemp -d "$temporary_root/skeleton-apache.XXXXXXXX")"
+marker="$stage/.skeleton-apache-stage"
+printf '%s\n' "$stage" > "$marker"
+cleanup() {
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if [[ "$stage" == "$temporary_root"/skeleton-apache.* && -f "$marker" ]] && [[ "$(cat "$marker")" == "$stage" ]]; then
+        rm -rf -- "$stage"
+    fi
+}
+trap cleanup EXIT
+
+git -C "$root" archive HEAD | tar -x -C "$stage"
+composer install --working-dir="$stage" --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
+rm -- "$marker"
 
 docker run -d --name "$name" -e APP_ENV=production -e APP_DEBUG=false -e LOG_CHANNEL=stderr -p 127.0.0.1::80 -p 127.0.0.1::81 php:8.5-apache >/dev/null
 docker exec "$name" mkdir -p /srv/app
-git -C "$root" archive HEAD | docker exec -i "$name" tar -x -C /srv/app
+tar -C "$stage" -cf - . | docker exec -i "$name" tar -xf - -C /srv/app
 docker exec "$name" bash -c '
     set -e
     echo "SYNTHETIC=hidden" > /srv/app/public/.hidden
