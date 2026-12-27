@@ -5,3 +5,11 @@
 *.json text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
+
+# Files of this repository that do not belong in a created project.
+/.gitattributes export-ignore
+/.github export-ignore
+/docs export-ignore
+/tools export-ignore
+/CHANGELOG.md export-ignore
+/SECURITY.md export-ignore

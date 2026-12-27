@@ -1,0 +1,48 @@
+:root {
+    color-scheme: light dark;
+    --text: #1c2430;
+    --muted: #566173;
+    --background: #ffffff;
+    --accent: #0b5fcc;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #e8ecf2;
+        --muted: #a7b1c0;
+        --background: #12171e;
+        --accent: #7db4ff;
+    }
+}
+
+body {
+    margin: 0;
+    color: var(--text);
+    background: var(--background);
+    font: 1rem/1.6 system-ui, sans-serif;
+}
+
+main {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 4rem 1.5rem;
+}
+
+h1 {
+    font-size: 2rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+p {
+    color: var(--muted);
+}
+
+a {
+    color: var(--accent);
+}
+
+code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.95em;
+}

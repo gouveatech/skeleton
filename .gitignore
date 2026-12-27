@@ -1,4 +1,5 @@
 /vendor/
+/.env
 /coverage/
 .phpunit.cache/
 /.phpstan-cache/

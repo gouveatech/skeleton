@@ -1,0 +1,74 @@
+{
+  "name": "gouveatech/skeleton",
+  "description": "Starting point for PHP applications built with the GouveaTech PHP libraries: public front controller, configuration, routes, views, logging and tests.",
+  "type": "project",
+  "license": "MIT",
+  "keywords": ["gouveatech", "skeleton", "project", "psr-7", "psr-15", "mvc", "php"],
+  "homepage": "https://github.com/gouveatech/skeleton",
+  "authors": [
+    {
+      "name": "Angelo Gouvea",
+      "homepage": "https://gouveatech.com.br"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/gouveatech/skeleton/issues",
+    "source": "https://github.com/gouveatech/skeleton",
+    "security": "https://github.com/gouveatech/skeleton/security/policy"
+  },
+  "require": {
+    "php": ">=8.1 <8.6",
+    "gouveatech/core": "^0.1.0",
+    "gouveatech/http": "^0.1.0",
+    "gouveatech/logging": "^0.1.0",
+    "gouveatech/mvc": "^0.1.0",
+    "gouveatech/security": "^0.1.1",
+    "nyholm/psr7": "^1.8.2",
+    "psr/http-message": "^2.0",
+    "psr/http-server-handler": "^1.0",
+    "psr/http-server-middleware": "^1.0",
+    "psr/log": "^3.0"
+  },
+  "require-dev": {
+    "gouveatech/testing": "^0.1.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5.62 || ^11.5.50 || ^12.5.22"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "post-create-project-cmd": "@php scripts/create-env.php",
+    "serve": [
+      "Composer\\Config::disableProcessTimeout",
+      "@php -S localhost:8000 -t public"
+    ],
+    "validate-metadata": "@composer validate --strict",
+    "lint": "@php scripts/lint.php",
+    "test": "phpunit",
+    "analyse": "phpstan analyse --no-progress",
+    "security-audit": "@composer audit --locked --no-interaction",
+    "check": [
+      "@validate-metadata",
+      "@lint",
+      "@test",
+      "@analyse",
+      "@security-audit"
+    ]
+  },
+  "config": {
+    "platform": {
+      "php": "8.1.0"
+    },
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
