@@ -53,5 +53,6 @@ candidate SHA. It does not replace Skeleton classes or add a path repository to 
 
 Framework 0.1.0 is installed and locked from Packagist at source and dist reference
 `213df5ffc1c59cc8cd22a1539f2e3f8b3325800d`, the commit behind tag `v0.1.0`. The exact-P2 path-based check above
-proves the audited composition contract; it remains separate from the public-package consumer. The clean consumer and
-full GitHub CI for this Skeleton branch are the remaining integration evidence.
+proves the audited composition contract; it remains separate from the public-package consumer. The committed Skeleton
+candidate archive passed the clean consumer locally with Framework from Packagist. Full GitHub CI for this Skeleton
+branch remains pending.

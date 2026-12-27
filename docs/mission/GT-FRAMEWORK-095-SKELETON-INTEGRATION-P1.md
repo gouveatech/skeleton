@@ -2,14 +2,14 @@
 
 ## Retomada
 
-- Feito e provado: Framework 0.1.0 do Packagist instalado; contrato P2, testes locais e HTTP real passaram.
+- Feito e provado: Framework 0.1.0 do Packagist instalado; contrato P2 e consumidor limpo com HTTP real passaram.
 - Decisões fechadas: um container por aplicação; dependência estável `gouveatech/framework ^0.1.0`; sem composição paralela.
-- Bloqueio atual: nenhum bloqueio de dependência; consumidor limpo do Skeleton e CI pública ainda pendentes.
-- Próximo passo: validar archive do candidato, concluir Code Audit, commitar e enviar a branch, validar CI e integrar em `main`.
+- Bloqueio atual: nenhum bloqueio de dependência; CI pública e integração final em `main` ainda pendentes.
+- Próximo passo: revisar e commitar esta evidência, enviar a branch, validar CI e integrar em `main`.
 
 ## Estado
 
-**P1 EM HOMOLOGAÇÃO.** Framework 0.1.0 público está resolvido no lock e os checks locais passaram. Falta provar o archive limpo do candidato e concluir CI, integração em `main` e evidência final do HEAD remoto.
+**P1 EM HOMOLOGAÇÃO.** Framework 0.1.0 público está resolvido no lock; o consumidor limpo do candidato e os checks locais passaram. Falta CI pública, integração em `main` e evidência final do HEAD remoto.
 
 ## Base e referências
 
@@ -67,7 +67,9 @@ Ambiente: Windows, PHP 8.5.13, Composer 2.9.5. A validação de instalação pú
 | PHPStan das ferramentas | **PASSOU** | `vendor/bin/phpstan analyse -c tools/phpstan.neon --no-progress --memory-limit=1G` |
 | Composer público Framework | **PASSOU** | `v0.1.0` instalado e locked; source e dist iguais ao SHA da tag |
 | Consumidor do Framework P2 | **PASSOU** | SHA P2 exato via snapshot temporário; produção `--no-dev`, classmap e HTTP real |
-| Consumidor limpo do Skeleton | **PENDENTE** | `tools/consumer-check.php` usa `git archive HEAD`; requer o candidato commitado |
+| Consumidor limpo do Skeleton | **PASSOU** | `tools/consumer-check.php`, archive do commit `e9d2618`; Framework e demais dependências resolvidos pelo Packagist |
+| Instalação de produção e classmap autoritativo | **PASSOU** | Consumidor descartável; sem `require-dev`, `composer.lock` mantido |
+| Requisições HTTP do consumidor | **PASSOU** | GET `/`, `/health`, arquivo público, 404, traversal 400 e arquivos internos bloqueados |
 | PHP 8.1–8.5, Ubuntu e Windows | **PENDENTE** | Matriz CI do candidato não executada |
 | Apache e Nginx/PHP-FPM | **PENDENTE** | Checks configurados na CI; nenhum run desta branch ainda |
 | Code Audit atualizado | **PENDENTE** | Executar em todos os arquivos alterados, incluindo os novos |
@@ -76,18 +78,17 @@ Ambiente: Windows, PHP 8.5.13, Composer 2.9.5. A validação de instalação pú
 
 ## Rede
 
-O ambiente tinha `HTTP_PROXY`, `HTTPS_PROXY` e `ALL_PROXY` apontando para `127.0.0.1:9`, que não respondia; WinHTTP estava direto. Para as operações Composer e Git autorizadas, os três valores foram removidos somente no processo do comando. Nenhuma configuração persistente foi alterada e nenhuma verificação TLS foi desativada.
+O ambiente tinha `HTTP_PROXY`, `HTTPS_PROXY` e `ALL_PROXY` apontando para `127.0.0.1:9`, que não respondia; WinHTTP estava direto. Para as operações Composer e Git autorizadas, os três valores foram removidos somente no processo do comando. Nenhuma configuração persistente foi alterada e nenhuma verificação TLS foi desativada. O Packagist avisou que Composer 2.9.5 está desatualizado e contém correções de segurança ausentes; os comandos terminaram sem falha e a CI usa `composer:v2`.
 
 ## Limitações e estado Git
 
 - Skeleton não tem tag, GitHub Release nem pacote Packagist; esta missão não autoriza publicá-los.
-- A integração ainda está apenas no worktree local da branch indicada; não há SHA funcional final, commit ou push.
+- O commit funcional local é `e9d2618` na branch indicada; ainda não foi enviado e o commit final documental permanece pendente.
 - Após `git fetch`, a branch base e `origin/main` estão em `52f73cbb749d06c65f8cb9b301088045107a681e`. As mudanças listadas no status são da missão; a árvore também contém o relatório e o novo teste ainda não rastreados.
 - Alterações de campanha no repositório pai não foram tocadas.
 
 ## Continuação
 
-1. Fazer revisão final do diff, atualizar esta evidência, rodar Code Audit e checks finais locais.
-2. Commitar somente os arquivos reservados com a identidade Git autorizada; rodar `git-meta` e enviar a branch normalmente.
-3. Executar `tools/consumer-check.php` no commit, validar a matriz CI completa e corrigir defeitos encontrados.
-4. Integrar em `main` por fast-forward seguro, confirmar CI/HEAD remoto e registrar o SHA final. Sem tag, Release ou publicação Packagist do Skeleton.
+1. Rodar Code Audit após esta atualização, commitar somente arquivos reservados e confirmar autoria com `git-meta`.
+2. Enviar a branch normalmente, abrir PR para executar a matriz CI completa e corrigir defeitos encontrados.
+3. Integrar em `main` por fast-forward seguro, confirmar CI/HEAD remoto e registrar o SHA final. Sem tag, Release ou publicação Packagist do Skeleton.
