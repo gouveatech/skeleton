@@ -148,4 +148,14 @@ jobs:
       - name: Scan repository
         run: python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" scan . --fail-on low
       - name: Check commit metadata
-        run: python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" git-meta --range HEAD --config .github/gtaudit-policy.json --lang en
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            RANGE="$PR_BASE_SHA..$PR_HEAD_SHA"
+          else
+            RANGE=HEAD
+          fi
+          python -X utf8 "$RUNNER_TEMP/gtaudit/gtaudit.py" git-meta --range "$RANGE" --config .github/gtaudit-policy.json --lang en

@@ -76,6 +76,10 @@ Ambiente: Windows, PHP 8.5.13, Composer 2.9.5. A validação de instalação pú
 | `git-meta` | **PENDENTE** | Executar após commit e antes do push |
 | GitHub Actions | **PENDENTE** | A branch ainda não foi enviada |
 
+### Primeira execução do PR
+
+A run `52170846310` executou o PR `#1`. O job `Code Audit and Git metadata` falhou porque `git-meta --range HEAD` recebeu o merge sintético `0ed2758fc2a5b1b820d3cc148a3ce3daa51b3625` que o GitHub cria para testar um PR. O autor e committer desse objeto são atribuídos pelo GitHub; não são os commits da branch. A auditoria local dos dois commits da branch passou sem achados. O workflow foi corrigido para auditar `pull_request.base.sha..pull_request.head.sha`; a nova execução após o commit corretivo ainda está pendente.
+
 ## Rede
 
 O ambiente tinha `HTTP_PROXY`, `HTTPS_PROXY` e `ALL_PROXY` apontando para `127.0.0.1:9`, que não respondia; WinHTTP estava direto. Para as operações Composer e Git autorizadas, os três valores foram removidos somente no processo do comando. Nenhuma configuração persistente foi alterada e nenhuma verificação TLS foi desativada. O Packagist avisou que Composer 2.9.5 está desatualizado e contém correções de segurança ausentes; os comandos terminaram sem falha e a CI usa `composer:v2`.
