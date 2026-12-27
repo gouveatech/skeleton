@@ -75,9 +75,10 @@ final class FrontControllerTest extends TestCase
                     ob_start();
                     echo 'synthetic partial output';
                     ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
-                    $data = '';
+                    $data = [];
+                    // Small blocks leave no free memory at all for the emergency answer.
                     while (true) {
-                        $data .= str_repeat('synthetic', 100000);
+                        $data[] = str_repeat('x', 100);
                     }
                 });
             };
@@ -96,7 +97,7 @@ final class FrontControllerTest extends TestCase
     private function assertGenericError(string $response): void
     {
         [$head, $body] = explode("\r\n\r\n", $response, 2) + [1 => ''];
-        self::assertMatchesRegularExpression('#^HTTP/1\.[01] 500 #', $head);
+        self::assertMatchesRegularExpression('#^HTTP/1\.[01] 500 #', $head, $this->serverLog());
         self::assertSame('Internal Server Error', $body, $this->serverLog());
     }
 
