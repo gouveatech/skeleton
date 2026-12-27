@@ -53,7 +53,7 @@
     "validate-metadata": "@composer validate --strict",
     "lint": "@php scripts/lint.php",
     "test": "phpunit",
-    "analyse": "phpstan analyse --no-progress",
+    "analyse": "phpstan analyse --no-progress --memory-limit=1G",
     "security-audit": "@composer audit --locked --no-interaction",
     "check": [
       "@validate-metadata",

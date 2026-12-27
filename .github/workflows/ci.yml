@@ -36,7 +36,7 @@ jobs:
       - name: Validate, lint, test, analyze and audit
         run: composer check
       - name: Analyze the maintenance tools
-        run: vendor/bin/phpstan analyse -c tools/phpstan.neon --no-progress
+        run: vendor/bin/phpstan analyse -c tools/phpstan.neon --no-progress --memory-limit=1G
       - name: Create, test and serve a project in a clean directory
         run: php tools/consumer-check.php
 
