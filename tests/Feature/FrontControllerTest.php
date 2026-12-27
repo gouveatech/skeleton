@@ -162,7 +162,7 @@ final class FrontControllerTest extends TestCase
         // Files instead of pipes: an unread pipe would block the server on Windows.
         $log = $this->project->root . '/server.log';
         $process = proc_open(
-            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_log=', '-S', '127.0.0.1:' . $this->port, '-t', $this->project->root . '/public'],
+            [PHP_BINARY, '-d', 'display_errors=0', '-d', 'error_log=', '-S', '127.0.0.1:' . $this->port, '-t', $this->project->root . '/public'],
             [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
             $pipes,
             $this->project->root,

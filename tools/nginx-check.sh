@@ -27,7 +27,11 @@ rm -- "$marker"
 docker network create "$network" >/dev/null
 docker run -d --name "$php" --network "$network" --network-alias skeleton-php php:8.5-fpm >/dev/null
 docker exec "$php" mkdir -p /srv/app
-tar -C "$stage" -cf - . | docker exec -i "$php" tar -xf - -C /srv/app
+(
+    cd "$stage"
+    shopt -s dotglob nullglob
+    tar -cf - -- *
+) | docker exec -i "$php" tar -xf - -C /srv/app
 docker exec "$php" sh -c 'printf "APP_ENV=production\nAPP_DEBUG=false\nLOG_CHANNEL=stderr\n" > /srv/app/.env'
 docker run -d --name "$nginx" --network "$network" -p 127.0.0.1::80 \
     -v "$root/tools/nginx-check.conf:/etc/nginx/conf.d/default.conf:ro" nginx:stable-alpine >/dev/null
