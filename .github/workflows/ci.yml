@@ -1,4 +1,4 @@
-name: Skeleton P2 CI
+name: Skeleton CI
 
 on:
   push:
@@ -106,30 +106,6 @@ jobs:
         run: composer install --no-dev --no-interaction --prefer-dist --no-progress
       - name: Check document root, FastCGI, safe routing and denied files
         run: bash tools/nginx-check.sh
-
-  framework-integration:
-    name: Framework P2 contract integration
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: gouveatech/framework
-          ref: 38cca45ccf216cbbd1ac3bf5e209ae51305fff93
-          path: framework-source
-          persist-credentials: false
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: dom, zip
-          coverage: none
-          tools: composer:v2
-      - name: Test integration against the exact audited Framework P2 SHA
-        run: php tools/framework-check.php --framework=framework-source --framework-sha=38cca45ccf216cbbd1ac3bf5e209ae51305fff93
 
   code-audit:
     name: Code Audit and Git metadata

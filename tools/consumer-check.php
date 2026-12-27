@@ -83,6 +83,47 @@ run([...composer(), 'install', '--no-dev', '--classmap-authoritative', '--no-int
 unlink($project . '/.env');
 check(!is_dir($project . '/vendor/phpunit'), 'development dependencies are absent in production');
 
+// Every library comes as a stable release from its public repository; a path, alias or branch would not.
+$manifest = readJson($project . '/composer.json');
+check(!isset($manifest['repositories']), 'composer.json declares no extra repository');
+$lock = readJson($project . '/composer.lock');
+check(($lock['aliases'] ?? null) === [], 'composer.lock has no alias');
+$installed = readJson($project . '/vendor/composer/installed.json')['packages'] ?? [];
+$references = [];
+foreach (is_array($installed) ? $installed : [] as $package) {
+    if (!is_array($package) || !is_string($package['name'] ?? null) || !str_starts_with($package['name'], 'gouveatech/')) {
+        continue;
+    }
+    $name = $package['name'];
+    $source = $package['source'] ?? [];
+    $dist = $package['dist'] ?? [];
+    $public = is_array($source) && is_array($dist)
+        && is_string($package['version'] ?? null) && preg_match('/^v?\d+\.\d+\.\d+$/D', $package['version']) === 1
+        && ($source['url'] ?? null) === 'https://github.com/' . $name . '.git'
+        && ($dist['type'] ?? null) === 'zip'
+        && is_string($dist['url'] ?? null) && str_starts_with($dist['url'], 'https://api.github.com/repos/' . $name . '/zipball/')
+        && ($source['reference'] ?? null) === ($dist['reference'] ?? false);
+    check($public, $name . ' is a public stable release');
+    $references[$name] = true;
+}
+check(isset($references['gouveatech/framework']), 'the published Framework is installed');
+run([
+    PHP_BINARY, '-r', 'require "vendor/autoload.php"; exit(class_exists("App\\Bootstrap\\WebApplication")'
+        . ' && class_exists("GouveaTech\\Framework\\FrameworkPreset") ? 0 : 1);',
+], $project, $environment);
+check(true, 'the authoritative autoload finds the application and the Framework');
+
+$routes = (string) file_get_contents($project . '/routes/web.php');
+$failing = str_replace(
+    "return static function (Router \$router): void {\n",
+    "return static function (Router \$router): void {\n"
+        . "    \$router->get('/fail', static function (): never {\n"
+        . "        throw new RuntimeException('token=synthetic-consumer-secret');\n"
+        . "    });\n",
+    $routes,
+);
+check($failing !== $routes && file_put_contents($project . '/routes/web.php', $failing) !== false, 'a failing route was added to the copy');
+
 $probe = stream_socket_server('tcp://127.0.0.1:0');
 $name = $probe === false ? '' : (string) stream_socket_get_name($probe, false);
 $port = (int) substr($name, (int) strrpos($name, ':') + 1);
@@ -127,6 +168,13 @@ check($status === 200 && str_contains($body, 'The application is running.'), 'GE
 [$status, $body] = $get('/health');
 check($status === 200 && $body === '{"status":"ok"}', 'GET /health answers in production');
 check($get('/css/app.css')[0] === 200, 'public files are served');
+[$status, $body] = $get('/fail');
+check($status === 500 && $body === 'Internal Server Error', 'a failure answers a generic 500 in production');
+$logs = '';
+foreach (glob($project . '/storage/logs/*.log') ?: [] as $logFile) {
+    $logs .= (string) file_get_contents($logFile);
+}
+check(str_contains($logs, 'Unhandled exception.') && !str_contains($logs, 'synthetic-consumer-secret'), 'the failure is logged without its token');
 foreach (['/.env.example', '/composer.json', '/config/app.php', '/..%2fcomposer.json', '/storage/logs/', '/missing'] as $path) {
     [$status, $body] = $get($path);
     check($status >= 400 && $status < 500 && !str_contains($body, 'gouveatech/'), $path . ' is not served (' . $status . ')');
