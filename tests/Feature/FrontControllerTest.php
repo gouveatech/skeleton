@@ -94,7 +94,7 @@ final class FrontControllerTest extends TestCase
     }
 
     #[DataProvider('fatalErrors')]
-    public function testFatalErrorAnswersAGenericError(string $code): void
+    public function testFatalErrorOutcomeDoesNotExposeApplicationDetails(string $code): void
     {
         $this->project->write('.env', "APP_ENV=local\nAPP_DEBUG=true\n");
         $this->project->write('routes/first.php', '<?php class SyntheticTwice { public int $a = 1; }');
@@ -111,6 +111,18 @@ final class FrontControllerTest extends TestCase
             PHP);
 
         $response = $this->request('GET / HTTP/1.1');
+        if (str_contains($code, 'memory_limit') && PHP_VERSION_ID < 80200) {
+            self::assertSame('', $response);
+            self::assertStringContainsString('Allowed memory size', $this->serverLog());
+            if (!is_resource($this->server)) {
+                throw new RuntimeException('The PHP 8.1 development server stopped after the memory exhaustion request.');
+            }
+            self::assertTrue(proc_get_status($this->server)['running']);
+            self::assertMatchesRegularExpression('#^HTTP/1\.[01] 200 #', $this->request('GET /health HTTP/1.1'));
+
+            return;
+        }
+
         $this->assertGenericError($response);
         self::assertStringContainsString('Fatal error', $this->serverLog());
     }

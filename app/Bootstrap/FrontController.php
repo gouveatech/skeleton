@@ -9,7 +9,8 @@ use ErrorException;
 use Throwable;
 
 /**
- * Runs one web request and guarantees a safe answer when the application cannot start or PHP stops halfway.
+ * Runs one web request and emits a safe last-resort answer for failures handled by userland.
+ * PHP 8.1's built-in server can close a request on native memory exhaustion before an HTTP answer is sent.
  * Failures inside the application are answered by the HTTP error handler, not here.
  */
 final class FrontController

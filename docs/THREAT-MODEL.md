@@ -19,3 +19,4 @@ Assets: source code, configuration and secrets in `.env`, logs, and what error m
 - Files under `config/`, `bootstrap/` and `routes/`, and templates, are trusted code.
 - The application Logging package may record exception details after its redaction pass; protect logs and do not add secrets to exception messages.
 - PHP writes details of native fatal errors to its own `error_log`; protect that file because userland cannot redact a fatal emitted by the engine.
+- On PHP 8.1, the built-in development server closes a request that exhausts memory without sending HTTP headers, even with `display_errors=0` and the front controller's emergency reserve. The server remains available for the next request. This is covered on Ubuntu and Windows; production PHP-FPM/Apache OOM behavior is not asserted by this check.
