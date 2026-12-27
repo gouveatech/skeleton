@@ -2,7 +2,12 @@
 
 ## Supported versions
 
-No version of `gouveatech/skeleton` has been released yet, so no version is supported.
+| Version | Supported |
+|---|---|
+| 0.1.x | Yes |
+
+A fix reaches new projects through a new release. A project already created is an independent copy: update its
+libraries with Composer and compare its own files with the release notes.
 
 ## Reporting
 

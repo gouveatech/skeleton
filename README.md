@@ -3,9 +3,6 @@
 Starting point for PHP applications built with the GouveaTech PHP libraries: a public front controller,
 configuration, routes, views, logging, security headers and tests, already working together.
 
-> **Status: not released yet.** The application runs on the public `gouveatech/framework:^0.1.0` package. There is no
-> Skeleton release or Packagist package, so it is installed from this repository.
-
 ## Requirements
 
 - PHP 8.1 to 8.5
@@ -16,24 +13,17 @@ No database, Node.js, other PHP framework or paid service is needed.
 
 ## Installation
 
-While Skeleton is not on Packagist, Composer has to be told where the repository is:
-
 ```bash
-composer create-project gouveatech/skeleton my-app dev-main \
-    --repository='{"type":"vcs","url":"https://github.com/gouveatech/skeleton"}'
-```
-
-In PowerShell or cmd, where quoting JSON is awkward, clone instead:
-
-```bash
-git clone https://github.com/gouveatech/skeleton my-app
+composer create-project gouveatech/skeleton my-app
 cd my-app
-composer install
-composer run-script post-create-project-cmd
 ```
 
-Either way, `.env` is created from `.env.example` and the versions in `composer.lock` are installed. The clone also
-brings files that only matter to this repository (`.github/`, `docs/`, `tools/`); delete them, with `.git/`.
+Composer installs the newest release from [Packagist](https://packagist.org/packages/gouveatech/skeleton), with the
+versions of `composer.lock`, and creates `.env` from `.env.example`. To pick a release, add its number:
+`composer create-project gouveatech/skeleton my-app 0.1.0`.
+
+The created project is yours: initialise your own Git repository in it. The repository-only directories (`.github/`,
+`docs/`, `tools/`) are not part of it.
 
 ## First project
 

@@ -2,10 +2,9 @@
 
 All notable changes to `gouveatech/skeleton` are documented in this file.
 
-## Unreleased
+## 0.1.0 — 2026-12-27
 
-Not released. Integrated with the public `gouveatech/framework` 0.1.0 package.
-No Skeleton release or Packagist package has been published.
+First release, on the published `gouveatech/framework` 0.1.0 package.
 
 ### Added
 

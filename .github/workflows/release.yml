@@ -1,0 +1,117 @@
+name: Stable release
+
+# Runs only for a release tag (pushed, or named in a manual run from main), so documentation commits never publish.
+# An existing Release is compared with its tag and never replaced.
+on:
+  push:
+    tags: ['v0.1.0']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated release tag to publish or verify
+        required: true
+        type: choice
+        options: [v0.1.0]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stable-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish or verify ${{ inputs.tag || github.ref_name }}
+    if: ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the repository history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the annotated tag, the approved code and its CI
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Code approved by the independent audit of each version.
+          case "$TAG" in
+            v0.1.0) approved=0432f82d393c5da817620a996793dac4648de634 ;;
+            *) echo "Unsupported release tag: $TAG"; exit 1 ;;
+          esac
+          # A fresh ref guarantees the annotated object: checkout may store the tag as a plain commit.
+          ref="refs/verification/$TAG"
+          git fetch --no-tags origin "+refs/tags/$TAG:$ref"
+          test "$(git cat-file -t "$ref")" = tag
+          commit="$(git rev-parse "$ref^{commit}")"
+          git merge-base --is-ancestor "$commit" origin/main
+          git merge-base --is-ancestor "$approved" "$commit"
+          git diff --exit-code --stat "$approved" "$commit" -- composer.json composer.lock .env.example .gitignore .htaccess .gitattributes app bootstrap config database public resources routes scripts storage tests tools phpunit.xml.dist phpstan.neon.dist
+          git show "$commit:CHANGELOG.md" | grep -E "^## ${TAG#v} — [0-9]{4}-[0-9]{2}-[0-9]{2}$" > /dev/null
+          git show "$commit:docs/RELEASE-NOTES-$TAG.md" | tail -n +3 > release-notes.md
+          test -s release-notes.md
+          green="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&event=push&branch=main&status=success" --jq .total_count)"
+          test "$green" -ge 1
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Verified $TAG at $commit: approved code, dated changelog, notes and $green green CI run(s)."
+
+      - name: Build and inspect the archive
+        shell: bash
+        env:
+          COMMIT: ${{ steps.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          archive="gouveatech-skeleton-$TAG.zip"
+          prefix="gouveatech-skeleton-$TAG/"
+          git archive --format=zip --prefix="$prefix" --output="$archive" "$COMMIT"
+          sha256sum "$archive" > "$archive.sha256"
+          python3 - "$archive" "$prefix" "$TAG" <<'PY'
+          import sys
+          import zipfile
+
+          archive, prefix, tag = sys.argv[1:]
+          with zipfile.ZipFile(archive) as package:
+              names = {name[len(prefix):] for name in package.namelist() if not name.endswith('/')}
+          roots = {'app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes', 'scripts', 'storage', 'tests',
+                   '.env.example', '.gitignore', '.htaccess', 'LICENSE', 'README.md', 'composer.json', 'composer.lock',
+                   'phpstan.neon.dist', 'phpunit.xml.dist'}
+          required = {'.env.example', '.htaccess', 'LICENSE', 'README.md', 'composer.json', 'composer.lock',
+                      'app/Bootstrap/WebApplication.php', 'bootstrap/app.php', 'config/app.php', 'public/index.php',
+                      'public/.htaccess', 'routes/web.php', 'scripts/create-env.php', 'storage/logs/.gitignore'}
+          leaked = sorted(name for name in names if name.split('/')[0] not in roots or name == '.env')
+          missing = sorted(required - names)
+          if leaked or missing:
+              raise SystemExit(f'Unexpected package contents: leaked={leaked}, missing={missing}')
+          print(f'{len(names)} distributed files verified')
+          PY
+
+      - name: Create the Release, or prove the existing one matches the tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="gouveatech-skeleton-$TAG.zip"
+          # A lookup failure other than "not found" must stop here instead of being read as "not published yet".
+          if state="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.draft, .prerelease] | @csv' 2> lookup.txt)"; then
+            test "$state" = 'false,false'
+            mkdir existing
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir existing --pattern "$archive" --pattern "$archive.sha256"
+            (cd existing && sha256sum --check "$archive.sha256")
+            unzip -q "$archive" -d from-tag
+            unzip -q "existing/$archive" -d from-release
+            diff -r from-tag from-release
+            echo "Release $TAG already exists and matches its tag; nothing was changed."
+            exit 0
+          fi
+          grep -q 'HTTP 404' lookup.txt || { cat lookup.txt; exit 1; }
+          gh release create "$TAG" "$archive" "$archive.sha256" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "gouveatech/skeleton $TAG" --notes-file release-notes.md
