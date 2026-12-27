@@ -62,8 +62,18 @@ final class FrontControllerTest extends TestCase
     {
         $this->project->write('.env', "APP_ENV=local\nAPP_DEBUG=true\nSYNTHETIC_SECRET=synthetic-value\n");
         $this->assertGenericError($this->request('GET / HTTP/1.1'));
-        self::assertStringContainsString("'SYNTHETIC_SECRET' on line 3", $this->serverLog());
+        self::assertStringContainsString('BootstrapException', $this->serverLog());
+        self::assertStringNotContainsString('SYNTHETIC_SECRET', $this->serverLog());
         self::assertStringNotContainsString('synthetic-value', $this->serverLog());
+    }
+
+    public function testBootstrapExceptionMessageIsNotWrittenToThePhpErrorLog(): void
+    {
+        $this->project->write('bootstrap/app.php', "<?php throw new \\RuntimeException('token=synthetic-secret');\n");
+
+        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+        self::assertStringContainsString('RuntimeException', $this->serverLog());
+        self::assertStringNotContainsString('synthetic-secret', $this->serverLog());
     }
 
     /** @return iterable<string, array{string}> */
@@ -73,18 +83,14 @@ final class FrontControllerTest extends TestCase
             require __DIR__ . '/first.php';
             require __DIR__ . '/second.php';
             PHP];
-        // The built-in server of PHP 8.1.34 exits when any script, even a one-line one, runs out of memory. The
-        // request then has no answer to check, so this case is declared only for the versions that survive it.
-        if (PHP_VERSION_ID >= 80200) {
-            yield 'memory exhausted' => [<<<'PHP'
-                ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
-                $data = [];
-                // Small blocks leave no free memory at all for the emergency answer.
-                while (true) {
-                    $data[] = str_repeat('x', 100);
-                }
-                PHP];
-        }
+        yield 'memory exhausted' => [<<<'PHP'
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
+            $data = [];
+            // Small blocks leave no free memory at all for the emergency answer.
+            while (true) {
+                $data[] = str_repeat('x', 100);
+            }
+            PHP];
     }
 
     #[DataProvider('fatalErrors')]
@@ -104,7 +110,17 @@ final class FrontControllerTest extends TestCase
             };
             PHP);
 
-        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+        $response = $this->request('GET / HTTP/1.1');
+        if (str_contains($code, 'memory_limit') && !preg_match('#^HTTP/1\.[01] 500 #', $response)) {
+            // PHP 8.1's built-in server may terminate the request worker before userland can emit the emergency 500.
+            self::assertLessThan(80200, PHP_VERSION_ID);
+            self::assertSame('', $response);
+            self::assertStringContainsString('Allowed memory size', $this->serverLog());
+            self::assertFalse(proc_get_status($this->server)['running']);
+
+            return;
+        }
+        $this->assertGenericError($response);
         self::assertStringContainsString('Fatal error', $this->serverLog());
     }
 

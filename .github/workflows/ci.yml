@@ -1,4 +1,4 @@
-name: Skeleton P1 CI
+name: Skeleton P2 CI
 
 on:
   push:
@@ -79,12 +79,57 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
+          extensions: zip
           coverage: none
           tools: composer:v2
       - name: Install runtime dependencies
         run: composer install --no-dev --no-interaction --prefer-dist --no-progress
       - name: Check document root, denied files and rewriting on a real Apache
         run: bash tools/apache-check.sh
+
+  nginx-fpm:
+    name: Nginx and PHP-FPM
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: zip
+          coverage: none
+          tools: composer:v2
+      - name: Install runtime dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+      - name: Check document root, FastCGI, safe routing and denied files
+        run: bash tools/nginx-check.sh
+
+  framework-integration:
+    name: Public Framework P1 integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: gouveatech/framework
+          ref: 4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973
+          path: framework-source
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: dom, zip
+          coverage: none
+          tools: composer:v2
+      - name: Test integration against the exact public Framework P1 SHA
+        run: php tools/framework-check.php --framework=framework-source --framework-sha=4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973
 
   code-audit:
     name: Code Audit and Git metadata

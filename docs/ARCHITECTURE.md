@@ -41,8 +41,10 @@ because the framework leaves them optional.
 
 It is still a P1 candidate without a version to install, so the skeleton does the same small job in
 `App\Bootstrap\Composition`, whose methods match `FrameworkApplication`. `tools/framework-check.php --framework=PATH` copies
-the skeleton, replaces that class with one that calls `FrameworkPreset`, and runs lint, tests and PHPStan on the checkout,
-which is only read.
+and requires `--framework-sha=40-hex-commit`. It replaces that class with one that calls `FrameworkPreset`, then runs
+lint, tests and PHPStan on a clean
+canonical checkout pinned to the requested SHA. CI checks the public Framework P1 commit
+`4ca8657f6bb9ecad5a6985f5b1bbc3b25969f973`.
 
 When the framework has a release: add it to `composer.json`, call `FrameworkPreset::create()` from
 `WebApplication::create()` and delete `Composition` and `tools/framework/`.

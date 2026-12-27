@@ -69,7 +69,7 @@ final class FrontController
             return true;
         }
         if (($severity & (E_DEPRECATED | E_USER_DEPRECATED)) !== 0) {
-            error_log("PHP deprecation: {$message} in {$file}:{$line}");
+            error_log(sprintf('PHP deprecation (severity %d) in %s:%d.', $severity, basename($file), $line));
 
             return true;
         }
@@ -80,7 +80,7 @@ final class FrontController
     private static function log(Throwable $failure): void
     {
         for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
-            error_log(sprintf('%s: %s in %s:%d', $current::class, $current->getMessage(), $current->getFile(), $current->getLine()));
+            error_log('Unhandled application failure: ' . $current::class);
         }
     }
 

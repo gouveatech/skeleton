@@ -17,6 +17,33 @@ $project = createProject($root, $work, $environment);
 
 check(is_file($project . '/.env'), '.env was created');
 check(file_get_contents($project . '/.env') === file_get_contents($project . '/.env.example'), '.env is a copy of .env.example');
+if (PHP_OS_FAMILY !== 'Windows') {
+    $probe = $work . '/env-symlink-probe';
+    if (!mkdir($probe . '/scripts', 0700, true)) {
+        fail('The .env symlink probe directory could not be created.');
+    }
+    file_put_contents($probe . '/.env.example', "APP_ENV=production\nAPP_DEBUG=false\n");
+    copy($root . '/scripts/create-env.php', $probe . '/scripts/create-env.php');
+    $outside = $work . '/outside-env-target';
+    if (!symlink($outside, $probe . '/.env')) {
+        fail('The Linux .env symlink probe could not create its synthetic link.');
+    }
+    $log = $probe . '/result.log';
+    $process = proc_open(
+        [PHP_BINARY, 'scripts/create-env.php'],
+        [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+        $pipes,
+        $probe,
+        null,
+        ['bypass_shell' => true],
+    );
+    if (!is_resource($process)) {
+        fail('The .env symlink probe process could not start.');
+    }
+    $probeStatus = proc_close($process);
+    $probeOutput = (string) file_get_contents($log);
+    check($probeStatus !== 0 && !file_exists($outside) && str_contains($probeOutput, 'symbolic link'), 'a dangling .env symlink is rejected without creating its target');
+}
 foreach (['.github', 'tools', 'docs', 'CHANGELOG.md'] as $internal) {
     check(!file_exists($project . '/' . $internal), $internal . ' is not distributed');
 }

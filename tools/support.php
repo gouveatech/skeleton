@@ -67,9 +67,18 @@ function composer(): array
 
 function temporaryDirectory(): string
 {
-    $directory = str_replace('\\', '/', (string) realpath(sys_get_temp_dir())) . '/skeleton-check-' . bin2hex(random_bytes(6));
-    if (!mkdir($directory)) {
+    $base = realpath(sys_get_temp_dir());
+    if ($base === false) {
+        fail('The system temporary directory could not be resolved.');
+    }
+    $nonce = bin2hex(random_bytes(16));
+    $directory = rtrim($base, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'skeleton-check-' . $nonce;
+    if (!mkdir($directory, 0700)) {
         fail('A temporary directory could not be created.');
+    }
+    if (file_put_contents($directory . DIRECTORY_SEPARATOR . '.skeleton-check-owner', $nonce, LOCK_EX) !== strlen($nonce)) {
+        rmdir($directory);
+        fail('The temporary directory ownership marker could not be written.');
     }
     register_shutdown_function(static function () use ($directory): void {
         // Registered from inside a shutdown function to run last, after any server using the directory has stopped.
@@ -83,20 +92,41 @@ function temporaryDirectory(): string
 
 function removeTree(string $directory): void
 {
+    $base = realpath(sys_get_temp_dir());
+    $resolved = realpath($directory);
+    $name = basename($directory);
+    $marker = $resolved === false ? '' : $resolved . DIRECTORY_SEPARATOR . '.skeleton-check-owner';
+    if ($base === false || $resolved === false || is_link($directory)
+        || !preg_match('/^skeleton-check-[a-f0-9]{32}$/D', $name)
+        || strtolower(dirname($resolved)) !== strtolower($base)
+        || is_link($marker) || !is_file($marker)
+        || file_get_contents($marker) !== substr($name, strlen('skeleton-check-'))) {
+        throw new RuntimeException('Refusing to remove an unmarked or unexpected temporary directory.');
+    }
+    removeTreeContents($resolved);
+    if (!rmdir($resolved)) {
+        throw new RuntimeException('A temporary directory could not be removed.');
+    }
+}
+
+function removeTreeContents(string $directory): void
+{
     foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
         if (!$item instanceof SplFileInfo) {
             continue;
         }
         $path = $item->getPathname();
-        if ($item->isDir() && !$item->isLink()) {
-            removeTree($path);
-        } elseif (!@unlink($path)) {
-            // Git marks its objects read-only on Windows.
-            chmod($path, 0666);
-            unlink($path);
+        if ($item->isLink() || !$item->isDir()) {
+            if (!unlink($path)) {
+                throw new RuntimeException('A temporary file or symbolic link could not be removed.');
+            }
+            continue;
+        }
+        removeTreeContents($path);
+        if (!rmdir($path)) {
+            throw new RuntimeException('A temporary subdirectory could not be removed.');
         }
     }
-    rmdir($directory);
 }
 
 /** The package exactly as Composer would download it: the committed files minus export-ignore. */

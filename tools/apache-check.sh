@@ -7,13 +7,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 name="skeleton-apache-$$"
 trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
 
-docker run -d --name "$name" -p 127.0.0.1::80 -p 127.0.0.1::81 php:8.5-apache >/dev/null
+docker run -d --name "$name" -e APP_ENV=production -e APP_DEBUG=false -e LOG_CHANNEL=stderr -p 127.0.0.1::80 -p 127.0.0.1::81 php:8.5-apache >/dev/null
 docker cp "$root/." "$name:/srv/app"
 docker exec "$name" bash -c '
     set -e
     echo "SYNTHETIC=hidden" > /srv/app/public/.hidden
     mkdir -p /srv/app/public/.well-known && echo token > /srv/app/public/.well-known/check
-    chown -R www-data:www-data /srv/app/storage
     printf "Listen 81\n" >> /etc/apache2/ports.conf
     for site in "80 /srv/app/public" "81 /srv/app"; do
         set -- $site
