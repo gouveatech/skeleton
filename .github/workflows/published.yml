@@ -1,0 +1,105 @@
+name: Published package regression
+
+# Tests gouveatech/skeleton as distributed by Packagist, never the repository sources: the project created by
+# "composer create-project" against the release tag, its tests, a production install and real web servers.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: 0.1.0
+  RELEASE_TAG: v0.1.0
+  RELEASE_SHA: c6269acb6b8814cf645b5ea2578797b3acbfc79f
+
+jobs:
+  create-project:
+    name: create-project on PHP ${{ matrix.php }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: release
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the HTTP proof (kept outside the release tag)
+        uses: actions/checkout@v7
+        with:
+          path: proof
+          sparse-checkout: .github/published
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, zip
+          coverage: none
+          tools: composer:v2
+      - name: Create the project from Packagist
+        shell: bash
+        run: composer create-project --no-interaction --no-progress --no-cache gouveatech/skeleton app "$RELEASE_VERSION"
+      - name: Verify the tag, the Packagist references and the files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C release rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" = "$RELEASE_SHA"
+          curl --fail --silent --show-error https://repo.packagist.org/p2/gouveatech/skeleton.json -o p2.json
+          php -r 'foreach (json_decode(file_get_contents("p2.json"), true)["packages"]["gouveatech/skeleton"] as $v) { if (($v["version"] ?? "") === getenv("RELEASE_TAG")) { exit($v["source"]["reference"] === getenv("RELEASE_SHA") && $v["dist"]["reference"] === getenv("RELEASE_SHA") ? 0 : 1); } } exit(1);'
+          mkdir archive
+          git -C release archive --format=tar "$RELEASE_SHA" | tar -x -C archive
+          cmp app/.env app/.env.example
+          diff -r --exclude=vendor --exclude=.env archive app
+          test -f app/vendor/autoload.php
+          grep -F '"213df5ffc1c59cc8cd22a1539f2e3f8b3325800d"' app/composer.lock > /dev/null
+      - name: Test, then install for production and answer HTTP requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          composer check
+          composer install --no-dev --classmap-authoritative --no-interaction --no-progress
+          php ../proof/.github/published/http-check.php .
+
+  web-servers:
+    name: ${{ matrix.server }} on the published package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [apache, nginx]
+    steps:
+      - name: Check out the server proofs
+        uses: actions/checkout@v7
+        with:
+          path: proof
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: zip
+          coverage: none
+          tools: composer:v2
+      - name: Create the project from Packagist and serve it
+        shell: bash
+        run: |
+          set -euo pipefail
+          composer create-project --no-interaction --no-progress --no-cache gouveatech/skeleton app "$RELEASE_VERSION"
+          cp -R proof/tools app/tools
+          # The server scripts serve what is committed: a throwaway repository of the created project.
+          git -C app init --quiet
+          git -C app add --all
+          git -C app -c user.name=regression -c user.email=regression@example.invalid commit --quiet -m regression
+          bash "app/tools/${{ matrix.server }}-check.sh"

@@ -8,5 +8,6 @@
 - A new environment variable changes four places: `bootstrap/environment.php`, `config/`, `.env.example` and the README table.
 - `app/Services` must not mention `GouveaTech\`; a test enforces it.
 - Error messages about configuration carry names, never values.
+- A new release: edit the version, tag and SHA pinned in `.github/workflows/release.yml` and `published.yml`.
 - Before a commit: `composer check`, then `vendor/bin/phpstan analyse -c tools/phpstan.neon`. After it:
   `php tools/consumer-check.php`, which tests what is committed.
