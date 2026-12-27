@@ -1,33 +1,211 @@
 # GouveaTech Skeleton
 
-Application skeleton for new GouveaTech PHP Framework projects.
+Starting point for PHP applications built with the GouveaTech PHP libraries: a public front controller,
+configuration, routes, views, logging, security headers and tests, already working together.
 
-> **Status: in preparation.** This repository was created for Onda 3 of the GouveaTech PHP Framework roadmap
-> (Raia 3B (distribution and kits)). It has no code, no tagged release and no Packagist package yet, so it cannot be installed.
-> Follow the roadmap below for progress.
+> **Status: P1 candidate.** The code works and is tested, but its independent audit (P2) has not happened yet.
+> There is no tagged release and **the package is not on Packagist**. `gouveatech/framework` is also in P1 and has
+> no version to install, so this skeleton uses the published libraries directly. See [Limitations](#limitations).
 
-## Planned scope
-
-- A `composer create-project` starting point that installs `gouveatech/framework`.
-- A minimal, runnable application layout with configuration, routes, views and tests.
-- The base for the Web/SaaS and API starter kits.
-
-The scope is final only when the first implementation (P1) and its independent audit (P2) are approved.
-
-## Target requirements
+## Requirements
 
 - PHP 8.1 to 8.5
-- Composer
+- Composer 2
+- Windows or Linux
 
-## Related
+No database, Node.js, other PHP framework or paid service is needed.
 
-- Roadmap and technical sequence of the GouveaTech PHP Framework (Onda 3).
-- Published libraries: <https://github.com/gouveatech>
-- Packagist vendor page: <https://packagist.org/packages/gouveatech/>
+## Installation
+
+While the package is not on Packagist, Composer has to be told where the repository is:
+
+```bash
+composer create-project gouveatech/skeleton my-app dev-main \
+    --repository='{"type":"vcs","url":"https://github.com/gouveatech/skeleton"}'
+```
+
+In PowerShell or cmd, where quoting JSON is awkward, clone instead:
+
+```bash
+git clone https://github.com/gouveatech/skeleton my-app
+cd my-app
+composer install
+composer run-script post-create-project-cmd
+```
+
+Either way, `.env` is created from `.env.example` and the versions in `composer.lock` are installed. The clone also
+brings files that only matter to this repository (`.github/`, `docs/`, `tools/`); delete them, with `.git/`.
+
+## First project
+
+```bash
+cd my-app
+composer serve
+```
+
+Open <http://localhost:8000>. Then set your own `name` and `description` in `composer.json` and `APP_NAME` in `.env`.
+
+To add a page:
+
+1. Create `app/Http/Controllers/AboutController.php`:
+
+    ```php
+    <?php
+
+    declare(strict_types=1);
+
+    namespace App\Http\Controllers;
+
+    use GouveaTech\Mvc\Controller\ControllerResponder;
+    use Psr\Http\Message\ResponseInterface;
+    use Psr\Http\Message\ServerRequestInterface;
+
+    final class AboutController
+    {
+        public function __construct(private readonly ControllerResponder $responder)
+        {
+        }
+
+        /** @param array<string, string> $parameters */
+        public function show(ServerRequestInterface $request, array $parameters): ResponseInterface
+        {
+            return $this->responder->view('pages.about', ['company' => 'Example & Sons']);
+        }
+    }
+    ```
+
+2. Register it in `app/Providers/AppServiceProvider.php`: `$container->bind(AboutController::class);`
+3. Add the route in `routes/web.php`:
+   `$router->get('/about', new ControllerAction(AboutController::class, 'show'))->name('about');`
+4. Create `resources/views/pages/about.php`. Everything that is not your own markup goes through `$context->text()`:
+
+    ```php
+    <?php
+
+    declare(strict_types=1);
+
+    /** @var \GouveaTech\Mvc\View\RenderContext $context */
+    $company = $context->get('company');
+    $company = is_string($company) ? $company : '';
+    $context->section('title', 'About');
+    ?>
+    <h1><?= $context->text($company) ?></h1>
+    ```
+
+## Structure
+
+| Path | Purpose |
+|---|---|
+| `public/` | Document root: `index.php` and static files. Nothing else is public. |
+| `bootstrap/app.php` | Builds the application, for the front controller and for the tests |
+| `bootstrap/environment.php` | Environment variables the application accepts, and the configuration key each one overrides |
+| `bootstrap/providers.php` | Service providers of your application and of other GouveaTech libraries |
+| `config/` | Configuration with safe defaults. Each file is a section: `config/app.php` holds `app.*` |
+| `routes/web.php` | Routes |
+| `app/Http/` | Controllers and PSR-15 middleware |
+| `app/Services/` | Application rules, in plain PHP, without framework classes |
+| `app/Providers/` | Registration of controllers and services in the container |
+| `app/Bootstrap/` | How the GouveaTech libraries are put together. You rarely need to change it |
+| `resources/views/` | Layout, pages and error pages |
+| `database/migrations/` | Read by `gouveatech/persistence` and written by `gouveatech/generators`, both optional |
+| `storage/logs/` | Logs. The only directory the web server user must be able to write to |
+| `tests/` | `Unit` for classes on their own, `Feature` for the whole application |
+
+## Configuration
+
+Values come from `config/*.php`; the variables below override them. Process variables win over `.env`.
+
+| Variable | Default without it | Meaning |
+|---|---|---|
+| `APP_NAME` | `GouveaTech Application` | Name shown on the page |
+| `APP_ENV` | `production` | `local`, `production` or another name, such as `staging` |
+| `APP_DEBUG` | `false` | Shows exception messages. Only has effect with `APP_ENV=local` |
+| `LOG_CHANNEL` | `file` | `file` (`storage/logs`, one JSON file per day) or `stderr` |
+| `LOG_LEVEL` | `info` | PSR-3 level, in lower case |
+| `LOG_RETENTION_DAYS` | `14` | Days a log file is kept |
+| `SECURITY_HSTS_MAX_AGE` | `0` | Seconds for `Strict-Transport-Security`; `0` does not send it |
+
+To add a variable, declare it in `bootstrap/environment.php`, give its key a default in `config/` and add it to
+`.env.example`. A name in `.env` that is not declared, or a value of the wrong type, stops the application: the visitor
+gets a plain 500 and the PHP error log says which name is wrong, without its value.
+
+`.env` accepts `NAME=value` and `NAME="value with spaces"`. There is no interpolation, `export` or inline comment.
+It is ignored by Git and must stay that way.
+
+Classes receive configuration by asking for `GouveaTech\Core\Config\ConfigRepository` in the constructor.
+
+## Routes included
+
+- `GET /`: HTML page.
+- `GET /health`: `{"status":"ok"}`, or 503 with `{"status":"unavailable"}`. It never says which check failed.
+  Add checks, such as a database query, in `AppServiceProvider`.
+
+## Tests
+
+```bash
+composer test      # PHPUnit
+composer analyse   # PHPStan, maximum level
+composer lint      # PHP syntax
+composer check     # everything, plus composer.json and known vulnerabilities
+```
+
+Extend `Tests\ApplicationTestCase` to send requests to the real application, without a web server:
+
+```php
+$this->client(['APP_NAME' => 'Example'])->get('/')->assertOk()->assertSee('Example');
+```
 
 ## Security
 
-See [SECURITY.md](SECURITY.md).
+- Only `public/` may be the document root. The `.htaccess` at the project root denies everything on Apache if someone
+  points it at the wrong directory, but nginx ignores that file.
+- Without configuration the application is in production mode, with debug off. Visitors never see a stack trace, not
+  even in debug.
+- Every response made by the application has `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`
+  and `Permissions-Policy`. Inline scripts and styles are blocked; keep them in files under `public/`.
+- The skeleton has no forms, sessions or login. Before adding them, add CSRF protection and session handling with
+  `gouveatech/security` and `gouveatech/session`.
+
+Vulnerabilities in the skeleton itself: [security policy](https://github.com/gouveatech/skeleton/security/policy).
+
+## Production
+
+```bash
+composer install --no-dev --classmap-authoritative
+```
+
+1. Set `APP_ENV=production` in the server environment, or in a `.env` that the web server does not serve. The `.env`
+   created by the installation says `local`: do not copy it as it is.
+2. Point the document root at `public/`.
+3. Give the web server user write access to `storage/logs/` only, or use `LOG_CHANNEL=stderr`.
+4. With HTTPS working, set `SECURITY_HSTS_MAX_AGE`, starting with a small value.
+
+Apache needs `mod_rewrite` and `AllowOverride All` for the project directory. For nginx with PHP-FPM:
+
+```nginx
+server {
+    root /srv/my-app/public;
+
+    location ~ /\.(?!well-known/) { deny all; }
+    location / { try_files $uri /index.php$is_args$args; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php-fpm.sock;
+    }
+    location ~ \.php$ { return 404; }
+}
+```
+
+## Limitations
+
+- P1: contracts may change until the P2 audit and the first release.
+- It does not use `gouveatech/framework` yet, because that package has no code to install. The change is confined to
+  `composer.json` and `app/Bootstrap/WebApplication.php`.
+- The application must be at the root of its host. Addresses such as `example.com/my-app/` are not supported.
+- `composer.lock` is resolved for PHP 8.1 so that it installs on every supported version. If your project only runs on a
+  newer PHP, change `config.platform.php` in `composer.json` and run `composer update`.
+- The nginx example is a reference and is not covered by the automated tests; the Apache rules are.
 
 ## License
 
