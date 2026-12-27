@@ -81,13 +81,16 @@ $expected = [
     ['GET', '/storage/logs/', 404, ''],
     ['GET', '/%2e%2e/composer.json', 400, ''],
 ];
-// Before PHP 8.4 the built-in server answers by itself the 404 of a missing path that looks like a file, so the
-// application and its headers are not involved. Apache and Nginx are checked by their own job.
-$answeredByTheServer = PHP_VERSION_ID < 80400 ? ['/.env', '/composer.json', '/config/app.php'] : [];
+// Before PHP 8.4 the built-in server resolves "..", and answers by itself the 404 of a missing path that looks like a
+// file: the application and its headers are not involved. Apache and Nginx are checked by their own job.
+$answeredByTheServer = PHP_VERSION_ID < 80400
+    ? ['/.env' => 404, '/composer.json' => 404, '/config/app.php' => 404, '/%2e%2e/composer.json' => 404]
+    : [];
 foreach ($expected as [$method, $path, $status, $text]) {
     [$actual, $head, $body] = $send($method, $path);
+    $status = $answeredByTheServer[$path] ?? $status;
     $secured = true;
-    $application = !in_array($path, $answeredByTheServer, true);
+    $application = !isset($answeredByTheServer[$path]);
     foreach (['content-security-policy:', 'x-content-type-options:', 'referrer-policy:', 'permissions-policy:'] as $header) {
         $secured = $secured && (!$application || str_contains($head, $header));
     }
