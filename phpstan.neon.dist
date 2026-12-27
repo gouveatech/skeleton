@@ -1,0 +1,16 @@
+parameters:
+    level: max
+    phpVersion:
+        min: 80100
+        max: 80599
+    paths:
+        - app
+        - bootstrap
+        - config
+        - public
+        - resources
+        - routes
+        - scripts
+        - tests
+    tmpDir: .phpstan-cache
+    reportUnmatchedIgnoredErrors: true

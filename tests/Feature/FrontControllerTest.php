@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Tests\TemporaryProject;
+
+/** Runs public/index.php in real PHP web server processes. */
+final class FrontControllerTest extends TestCase
+{
+    private TemporaryProject $project;
+    /** @var resource|null */
+    private $server = null;
+    private int $port = 0;
+
+    protected function setUp(): void
+    {
+        $this->project = new TemporaryProject();
+        $index = (string) file_get_contents(dirname(__DIR__, 2) . '/public/index.php');
+        $this->project->write('public/index.php', $index);
+        // The copy uses the installed dependencies of the project under test.
+        $this->project->write(
+            'vendor/autoload.php',
+            '<?php return require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';',
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        if (is_resource($this->server)) {
+            proc_terminate($this->server);
+            proc_close($this->server);
+        }
+        $this->project->remove();
+    }
+
+    public function testServesTheApplication(): void
+    {
+        $response = $this->request('GET / HTTP/1.1');
+
+        self::assertStringContainsString(' 200 ', $response);
+        self::assertStringContainsString('The application is running.', $response);
+        self::assertStringNotContainsStringIgnoringCase('X-Powered-By', $response);
+        self::assertSame(1, substr_count(strtolower($response), 'content-security-policy:'));
+    }
+
+    public function testRequestRejectedBeforeTheMiddlewareHasSecurityHeaders(): void
+    {
+        $response = $this->request('GET /?a' . str_repeat('[a]', 20) . '=1 HTTP/1.1');
+
+        self::assertMatchesRegularExpression('#^HTTP/1\.[01] 413 #', $response);
+        self::assertStringContainsString("default-src 'self'", $response);
+        self::assertStringNotContainsString('vendor', $response);
+        self::assertStringNotContainsString('Stack trace', $response);
+    }
+
+    public function testInvalidEnvironmentFileAnswersAGenericError(): void
+    {
+        $this->project->write('.env', "APP_ENV=local\nAPP_DEBUG=true\nSYNTHETIC_SECRET=synthetic-value\n");
+        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+        self::assertStringContainsString("'SYNTHETIC_SECRET' on line 3", $this->serverLog());
+        self::assertStringNotContainsString('synthetic-value', $this->serverLog());
+    }
+
+    public function testFatalErrorAnswersAGenericError(): void
+    {
+        $this->project->write('.env', "APP_ENV=local\nAPP_DEBUG=true\n");
+        $this->project->write('routes/web.php', <<<'PHP'
+            <?php
+            return static function (\GouveaTech\Http\Routing\Router $router): void {
+                $router->get('/', static function (): never {
+                    ob_start();
+                    echo 'synthetic partial output';
+                    ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
+                    $data = '';
+                    while (true) {
+                        $data .= str_repeat('synthetic', 100000);
+                    }
+                });
+            };
+            PHP);
+
+        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+    }
+
+    public function testMissingDependenciesAnswerAGenericError(): void
+    {
+        unlink($this->project->root . '/vendor/autoload.php');
+
+        $this->assertGenericError($this->request('GET / HTTP/1.1'));
+    }
+
+    private function assertGenericError(string $response): void
+    {
+        [$head, $body] = explode("\r\n\r\n", $response, 2) + [1 => ''];
+        self::assertMatchesRegularExpression('#^HTTP/1\.[01] 500 #', $head);
+        self::assertSame('Internal Server Error', $body, $this->serverLog());
+    }
+
+    private function serverLog(): string
+    {
+        return (string) file_get_contents($this->project->root . '/server.log');
+    }
+
+    private function request(string $requestLine): string
+    {
+        $this->start();
+        $socket = stream_socket_client('tcp://127.0.0.1:' . $this->port, $code, $message, 10);
+        if ($socket === false) {
+            throw new RuntimeException('The test server did not accept the connection: ' . $message);
+        }
+        stream_set_timeout($socket, 20);
+        fwrite($socket, "{$requestLine}\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        $response = (string) stream_get_contents($socket);
+        fclose($socket);
+
+        return $response;
+    }
+
+    private function start(): void
+    {
+        $probe = stream_socket_server('tcp://127.0.0.1:0');
+        if ($probe === false) {
+            throw new RuntimeException('No local port is available.');
+        }
+        $address = (string) stream_socket_get_name($probe, false);
+        fclose($probe);
+        $this->port = (int) substr($address, (int) strrpos($address, ':') + 1);
+
+        // Files instead of pipes: an unread pipe would block the server on Windows.
+        $log = $this->project->root . '/server.log';
+        $process = proc_open(
+            [PHP_BINARY, '-d', 'display_errors=1', '-d', 'error_log=', '-S', '127.0.0.1:' . $this->port, '-t', $this->project->root . '/public'],
+            [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+            $pipes,
+            $this->project->root,
+            array_diff_key(getenv(), ['APP_ENV' => 1, 'APP_DEBUG' => 1, 'APP_NAME' => 1, 'LOG_CHANNEL' => 1, 'LOG_LEVEL' => 1]),
+            ['bypass_shell' => true],
+        );
+        if (!is_resource($process)) {
+            throw new RuntimeException('The PHP test server could not start.');
+        }
+        $this->server = $process;
+        $limit = microtime(true) + 15;
+        do {
+            $socket = @stream_socket_client('tcp://127.0.0.1:' . $this->port, $code, $message, 1);
+            if ($socket !== false) {
+                fclose($socket);
+
+                return;
+            }
+            usleep(50000);
+        } while (microtime(true) < $limit);
+        throw new RuntimeException('The PHP test server did not answer: ' . $this->serverLog());
+    }
+}
