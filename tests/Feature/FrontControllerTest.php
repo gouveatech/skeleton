@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Tests\TemporaryProject;
@@ -65,26 +66,46 @@ final class FrontControllerTest extends TestCase
         self::assertStringNotContainsString('synthetic-value', $this->serverLog());
     }
 
-    public function testFatalErrorAnswersAGenericError(): void
+    /** @return iterable<string, array{string}> */
+    public static function fatalErrors(): iterable
+    {
+        yield 'compile error' => [<<<'PHP'
+            require __DIR__ . '/first.php';
+            require __DIR__ . '/second.php';
+            PHP];
+        // The built-in server of PHP 8.1.34 exits when any script, even a one-line one, runs out of memory. The
+        // request then has no answer to check, so this case is declared only for the versions that survive it.
+        if (PHP_VERSION_ID >= 80200) {
+            yield 'memory exhausted' => [<<<'PHP'
+                ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
+                $data = [];
+                // Small blocks leave no free memory at all for the emergency answer.
+                while (true) {
+                    $data[] = str_repeat('x', 100);
+                }
+                PHP];
+        }
+    }
+
+    #[DataProvider('fatalErrors')]
+    public function testFatalErrorAnswersAGenericError(string $code): void
     {
         $this->project->write('.env', "APP_ENV=local\nAPP_DEBUG=true\n");
-        $this->project->write('routes/web.php', <<<'PHP'
+        $this->project->write('routes/first.php', '<?php class SyntheticTwice { public int $a = 1; }');
+        $this->project->write('routes/second.php', '<?php class SyntheticTwice { public int $b = 2; }');
+        $this->project->write('routes/web.php', <<<PHP
             <?php
-            return static function (\GouveaTech\Http\Routing\Router $router): void {
-                $router->get('/', static function (): never {
+            return static function (\GouveaTech\Http\Routing\Router \$router): void {
+                \$router->get('/', static function (): never {
                     ob_start();
                     echo 'synthetic partial output';
-                    ini_set('memory_limit', (string) (memory_get_usage(true) + 4194304));
-                    $data = [];
-                    // Small blocks leave no free memory at all for the emergency answer.
-                    while (true) {
-                        $data[] = str_repeat('x', 100);
-                    }
+                    {$code}
                 });
             };
             PHP);
 
         $this->assertGenericError($this->request('GET / HTTP/1.1'));
+        self::assertStringContainsString('Fatal error', $this->serverLog());
     }
 
     public function testMissingDependenciesAnswerAGenericError(): void

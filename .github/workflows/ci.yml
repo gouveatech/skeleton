@@ -33,9 +33,6 @@ jobs:
           tools: composer:v2
       - name: Install from composer.lock
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Temporary probe
-        shell: bash
-        run: bash tools/probe.sh
       - name: Validate, lint, test, analyze and audit
         run: composer check
       - name: Analyze the maintenance tools
