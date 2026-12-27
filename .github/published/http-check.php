@@ -81,16 +81,20 @@ $expected = [
     ['GET', '/storage/logs/', 404, ''],
     ['GET', '/%2e%2e/composer.json', 400, ''],
 ];
+// Before PHP 8.4 the built-in server answers by itself the 404 of a missing path that looks like a file, so the
+// application and its headers are not involved. Apache and Nginx are checked by their own job.
+$answeredByTheServer = PHP_VERSION_ID < 80400 ? ['/.env', '/composer.json', '/config/app.php'] : [];
 foreach ($expected as [$method, $path, $status, $text]) {
     [$actual, $head, $body] = $send($method, $path);
     $secured = true;
+    $application = !in_array($path, $answeredByTheServer, true);
     foreach (['content-security-policy:', 'x-content-type-options:', 'referrer-policy:', 'permissions-policy:'] as $header) {
-        $secured = $secured && str_contains($head, $header);
+        $secured = $secured && (!$application || str_contains($head, $header));
     }
     $check(
         $actual === $status && $secured && ($text === '' || str_contains($body, $text))
             && !str_contains($body, 'synthetic-published-secret') && !str_contains($body, 'gouveatech/'),
-        "{$method} {$path} answers {$status} with the security headers",
+        "{$method} {$path} answers {$status}" . ($application ? ' with the security headers' : ' from the server'),
     );
 }
 $check($send('GET', '/css/app.css')[0] === 200, 'public files are served');
