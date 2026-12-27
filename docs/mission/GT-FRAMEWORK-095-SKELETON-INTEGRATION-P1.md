@@ -74,11 +74,13 @@ Ambiente: Windows, PHP 8.5.13, Composer 2.9.5. A validação de instalação pú
 | Apache e Nginx/PHP-FPM | **PENDENTE** | Checks configurados na CI; nenhum run desta branch ainda |
 | Code Audit atualizado | **PENDENTE** | Executar em todos os arquivos alterados, incluindo os novos |
 | `git-meta` | **PENDENTE** | Executar após commit e antes do push |
-| GitHub Actions | **PENDENTE** | A branch ainda não foi enviada |
+| GitHub Actions | **PENDENTE** | Run 17 apontou a exclusão obsoleta; configuração corrigida localmente, run corretiva pendente |
 
-### Primeira execução do PR
+### Execuções iniciais da CI
 
 A run `52170846310` executou o PR `#1`. O job `Code Audit and Git metadata` falhou porque `git-meta --range HEAD` recebeu o merge sintético `0ed2758fc2a5b1b820d3cc148a3ce3daa51b3625` que o GitHub cria para testar um PR. O autor e committer desse objeto são atribuídos pelo GitHub; não são os commits da branch. A auditoria local dos dois commits da branch passou sem achados. O workflow foi corrigido para auditar `pull_request.base.sha..pull_request.head.sha`; a nova execução após o commit corretivo ainda está pendente.
+
+A run `52171140631` passou no job de Code Audit/git-meta, nos jobs de dependências mais recentes, no Composer/lint/PHPUnit/PHPStan da aplicação dos jobs concluídos, no Apache, Nginx/PHP-FPM e na integração com Framework P2. Os jobs da matriz que chegaram ao PHPStan das ferramentas falharam porque `tools/phpstan.neon` excluía `tools/framework`, diretório que só existia vazio no checkout local após a remoção de `Composition.php` e não existe em um archive Git. A exclusão foi removida; o PHPStan das ferramentas passou localmente. A CI integral corretiva ainda está pendente.
 
 ## Rede
 
@@ -87,7 +89,7 @@ O ambiente tinha `HTTP_PROXY`, `HTTPS_PROXY` e `ALL_PROXY` apontando para `127.0
 ## Limitações e estado Git
 
 - Skeleton não tem tag, GitHub Release nem pacote Packagist; esta missão não autoriza publicá-los.
-- O commit funcional local é `e9d2618` na branch indicada; ainda não foi enviado e o commit final documental permanece pendente.
+- Os commits `e9d2618`, `61f32a4` e `1f86527` estão na branch remota; a correção de PHPStan e esta atualização do relatório ainda precisam de commit e push.
 - Após `git fetch`, a branch base e `origin/main` estão em `52f73cbb749d06c65f8cb9b301088045107a681e`. As mudanças listadas no status são da missão; a árvore também contém o relatório e o novo teste ainda não rastreados.
 - Alterações de campanha no repositório pai não foram tocadas.
 
