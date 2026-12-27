@@ -5,7 +5,7 @@ configuration, routes, views, logging, security headers and tests, already worki
 
 > **Status: integration P1 candidate.** Skeleton P2 is approved; this branch adopts the audited Framework P2 contract
 > and requires the public `gouveatech/framework:^0.1.0` package. Framework 0.1.0 resolves from Packagist. The clean
-> consumer passed locally; integration CI for this Skeleton candidate is still pending. See [Limitations](#limitations).
+> consumer passed locally and candidate CI passed 16/16 jobs. The independent P2 audit and Skeleton release remain pending.
 
 ## Requirements
 
@@ -227,7 +227,8 @@ server {
 ## Limitations
 
 - This branch uses the final audited `FrameworkPreset` and `FrameworkApplication` contract from Framework P2. Framework
-  0.1.0 is resolved from Packagist in `composer.lock`; the clean consumer passed locally and candidate CI is pending.
+  0.1.0 is resolved from Packagist in `composer.lock`; the clean consumer and candidate CI passed. The independent P2
+  audit and Skeleton release remain pending.
 - This integration candidate has not completed its independent P2 audit or Skeleton release.
 - The application must be at the root of its host. Addresses such as `example.com/my-app/` are not supported.
 - `composer.lock` is resolved for PHP 8.1 so that it installs on every supported version. If your project only runs on a

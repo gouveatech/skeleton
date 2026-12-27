@@ -54,5 +54,6 @@ candidate SHA. It does not replace Skeleton classes or add a path repository to 
 Framework 0.1.0 is installed and locked from Packagist at source and dist reference
 `213df5ffc1c59cc8cd22a1539f2e3f8b3325800d`, the commit behind tag `v0.1.0`. The exact-P2 path-based check above
 proves the audited composition contract; it remains separate from the public-package consumer. The committed Skeleton
-candidate archive passed the clean consumer locally with Framework from Packagist. Full GitHub CI for this Skeleton
-branch remains pending.
+candidate archive at `79c7a9a018d867884c57ab529afcffe8773cf7ba` passed the clean consumer locally with Framework from
+Packagist. GitHub Actions run `52171661184` passed 16/16 jobs on that SHA, including PHP 8.1–8.5 on Ubuntu and Windows,
+Apache, Nginx/PHP-FPM, and the exact P2 contract consumer.
