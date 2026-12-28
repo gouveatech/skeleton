@@ -20,7 +20,7 @@ cd my-app
 
 Composer installs the newest release from [Packagist](https://packagist.org/packages/gouveatech/skeleton), with the
 versions of `composer.lock`, and creates `.env` from `.env.example`. To pick a release, add its number:
-`composer create-project gouveatech/skeleton my-app 0.1.0`.
+`composer create-project gouveatech/skeleton my-app 0.2.0`.
 
 The created project is yours: initialise your own Git repository in it. The repository-only directories (`.github/`,
 `docs/`, `tools/`) are not part of it.
@@ -222,4 +222,8 @@ server {
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Starting with `v0.2.0`, this package is source-available under the MIT License, Commons Clause 1.0 and
+GouveaTech Commercial Integration and Attribution Addendum 1.0. It permits free use, modification and
+integration into commercial software and SaaS, and restricts selling or hosting the package itself or a
+substantially equivalent derivative. Earlier releases (`v0.1.0`) remain under their original MIT terms. This is not an
+OSI-approved open source license. See [LICENSE](LICENSE).

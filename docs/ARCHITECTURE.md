@@ -37,7 +37,7 @@ the libraries are configured and delegates Core + HTTP composition and lifecycle
 ## Integration with gouveatech/framework
 
 The dependency goes one way: the Skeleton uses the Framework, never the opposite. The required package constraint is
-`gouveatech/framework ^0.1.0`; Core and HTTP remain direct requirements because application code imports their public
+`gouveatech/framework ^0.2.0`; Core and HTTP remain direct requirements because application code imports their public
 types. Logging, MVC and Security also remain direct requirements because the generated application configures them.
 
 `FrameworkPreset::create()` receives the app's configuration, a newly created container, environment, providers, route

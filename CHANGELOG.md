@@ -2,6 +2,13 @@
 
 All notable changes to `gouveatech/skeleton` are documented in this file.
 
+## 0.2.0 — 2026-12-28
+
+- The license is now source-available under MIT + Commons Clause 1.0 + GouveaTech Commercial Integration and
+  Attribution Addendum 1.0. Earlier releases (`v0.1.0`) remain under their original MIT terms.
+- The project now requires the source-available releases of: `gouveatech/core` ^0.2.1, `gouveatech/framework` ^0.2.0, `gouveatech/http` ^0.2.3, `gouveatech/logging` ^0.2.1, `gouveatech/mvc` ^0.2.0, `gouveatech/security` ^0.2.0.
+- PHP code, APIs and behavior are unchanged.
+
 ## 0.1.0 — 2026-12-27
 
 First release, on the published `gouveatech/framework` 0.1.0 package.
